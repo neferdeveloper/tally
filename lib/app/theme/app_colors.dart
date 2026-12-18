@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Gelir Gider tasarım dili — "Sıcak Kâğıt + Canlı Nabız".
+/// Tally tasarım dili — "Sıcak Kâğıt + Canlı Nabız".
 ///
 /// Kurallar:
 /// * Dekoratif gradient yok. Canlılık; hareket, yumuşak gölge, tint ve
