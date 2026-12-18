@@ -94,7 +94,7 @@ Future<void> _digit(WidgetTester tester, String key) async {
   await tester.pump();
 }
 
-const _keypadChannel = MethodChannel('tally/keypad_haptics');
+const _keypadChannel = MethodChannel('gelir_gider/keypad_haptics');
 
 List<MethodCall> _androidPulses(
   WidgetTester tester, {

@@ -20,7 +20,7 @@ android/key.properties
 android/*.jks
 android/*.keystore
 android/app/upload-keystore.jks
-android/app/tally-release.jks
+android/app/gelirgider-release.jks
 *.jks
 *.keystore
 
@@ -31,25 +31,9 @@ linux/flutter/ephemeral/
 windows/flutter/ephemeral/
 macos/Flutter/ephemeral/
 
-# Araçlar ve yerel dosyalar
-.agents/
-.claude/
-.clinerules/
-.codex/
-.continue/
-.cursor/
-.gemini/
-.goose/
-.kiro/
-.roo/
-.windsurf/
-skills/
-graphify-out/
+# Yerel dosyalar
 .env
 .env.*
 *.log
-RELEASE_REVIEW.md
-REPORTS_FIX_*.md
-IMZA-PAROLA.txt
 .DS_Store
 Thumbs.db

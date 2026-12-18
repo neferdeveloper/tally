@@ -27,7 +27,7 @@ void main() {
   });
   setUp(() async {
     Get.testMode = true;
-    directory = await Directory.systemTemp.createTemp('tally_reports_');
+    directory = await Directory.systemTemp.createTemp('gelir_reports_');
     Hive.init(directory.path);
     if (!Hive.isAdapterRegistered(0)) {
       Hive.registerAdapter(TransactionAdapter());

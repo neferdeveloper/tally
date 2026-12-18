@@ -71,6 +71,7 @@ flutter:
 
   assets:
     - assets/icons/
+    - assets/fonts/OFL.txt
     - assets/icon.png
 
   fonts:
