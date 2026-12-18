@@ -20,7 +20,7 @@ tam metinler paket kaynaklarında ve `pubspec.lock` ile sabitlenen sürümlerde 
 | liquid_glass_widgets | MIT | https://pub.dev/packages/liquid_glass_widgets |
 | intl | BSD-3-Clause | https://github.com/dart-lang/i18n |
 | http | BSD-3-Clause | https://github.com/dart-lang/http |
-| html | BSD-3-Clause | https://github.com/dart-lang/html |
+| html | MIT | https://github.com/dart-lang/html |
 | xml | MIT | https://github.com/renggli/dart-xml |
 | uuid | MIT | https://github.com/Daegalus/dart-uuid |
 | cupertino_icons | MIT | https://github.com/flutter/cupertino_icons |
