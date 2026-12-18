@@ -1,6 +1,6 @@
 # Üçüncü Taraf Bildirimleri
 
-Gelir Gider Takip, aşağıdaki açık kaynak bileşenleri kullanır. Her bileşen kendi lisansına tabidir;
+Tally, aşağıdaki açık kaynak bileşenleri kullanır. Her bileşen kendi lisansına tabidir;
 tam metinler paket kaynaklarında ve `pubspec.lock` ile sabitlenen sürümlerde bulunur.
 
 | Bileşen | Lisans | Kaynak |

@@ -1,6 +1,6 @@
-# Gelir Gider Takip
+# Tally
 
-Kişisel gelir-gider takip uygulaması. Flutter + GetX + Hive ile tamamen çevrimdışı çalışır;
+Tally, kişisel gelir-gider takip uygulamasıdır. Flutter + GetX + Hive ile tamamen çevrimdışı çalışır;
 fiş/fatura taraması cihaz üzerinde ML Kit OCR ile yapılır.
 
 ```
@@ -21,7 +21,7 @@ Flutter 3.44+ · Dart 3.12 · GetX 4.6 · Hive 2.2 · ML Kit Text Recognition
 
 ## İndirme
 
-Releases bölümündeki `GelirGider-1.3.4-release.apk` dosyasını Android 8+ cihaza kurun.
+Releases bölümündeki `Tally-1.3.4-release.apk` dosyasını Android 8+ cihaza kurun.
 
 > Not: Depodaki imza yapılandırması olmadan üretilen APK geliştirme (debug) anahtarıyla imzalanır.
 > Play Store yayını için kendi keystore'unuzu yapılandırın (`android/key.properties`).

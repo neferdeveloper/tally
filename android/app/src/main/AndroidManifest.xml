@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
-        android:label="Gelir Gider"
+        android:label="Tally"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

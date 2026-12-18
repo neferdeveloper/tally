@@ -20,7 +20,7 @@ android/key.properties
 android/*.jks
 android/*.keystore
 android/app/upload-keystore.jks
-android/app/gelirgider-release.jks
+android/app/tally-release.jks
 *.jks
 *.keystore
 

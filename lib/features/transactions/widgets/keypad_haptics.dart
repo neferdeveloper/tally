@@ -8,7 +8,7 @@ enum KeypadPulse { requested, disabled, unsupported, unavailable }
 
 /// Used by both the amount pad and the settings preview. No amount leaves Dart.
 abstract final class KeypadHaptics {
-  static const _channel = MethodChannel('gelir_gider/keypad_haptics');
+  static const _channel = MethodChannel('tally/keypad_haptics');
 
   static Future<KeypadPulse> pulse() async {
     if (Get.isRegistered<SettingsController>()) {

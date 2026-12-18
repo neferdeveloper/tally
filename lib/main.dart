@@ -112,7 +112,7 @@ class _HarcamaTakipAppState extends State<HarcamaTakipApp>
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
-      title: 'Gelir Gider',
+      title: 'Tally',
       debugShowCheckedModeBanner: false,
       locale: const Locale('tr', 'TR'),
       fallbackLocale: const Locale('tr', 'TR'),

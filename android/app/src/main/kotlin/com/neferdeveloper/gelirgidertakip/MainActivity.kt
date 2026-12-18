@@ -11,7 +11,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         val keypad = KeypadHaptics(this)
         keypadChannel = MethodChannel(
-            flutterEngine.dartExecutor.binaryMessenger, "gelir_gider/keypad_haptics"
+            flutterEngine.dartExecutor.binaryMessenger, "tally/keypad_haptics"
         ).apply {
             setMethodCallHandler { call, result ->
                 if (call.method == "pulse") result.success(keypad.pulse())

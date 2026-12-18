@@ -8,7 +8,7 @@ if ([string]::IsNullOrWhiteSpace($Destination)) {
     $pubspec = Get-Content -Raw -LiteralPath (Join-Path $projectDirectory 'pubspec.yaml')
     $versionMatch = [regex]::Match($pubspec, '(?m)^version:\s*([^\s+]+)')
     if (-not $versionMatch.Success) { throw 'App version was not found in pubspec.yaml.' }
-    $fileName = 'GelirGider-' + $versionMatch.Groups[1].Value + '-release.apk'
+    $fileName = 'Tally-' + $versionMatch.Groups[1].Value + '-release.apk'
     $Destination = Join-Path ([Environment]::GetFolderPath('Desktop')) $fileName
 }
 $savedTemp = $env:TEMP
@@ -17,7 +17,7 @@ $savedJavaOptions = $env:JAVA_TOOL_OPTIONS
 
 try {
     # Windows Java NIO requires a short, ASCII-only Unix socket path.
-    $buildTemp = Join-Path $env:PUBLIC 'gelirgider-build-tmp'
+    $buildTemp = Join-Path $env:PUBLIC 'tally-build-tmp'
     New-Item -ItemType Directory -Path $buildTemp -Force | Out-Null
     $env:TEMP = $buildTemp
     $env:TMP = $buildTemp
