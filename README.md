@@ -48,8 +48,8 @@ flutter build apk --release
 ## Gizlilik ve ağ kullanımı
 
 - Varsayılan olarak hiçbir veri cihazdan çıkmaz; tüm kayıtlar Hive ile yerel olarak saklanır.
-- İsteğe bağlı **AI tarama** özelliği kapalıdır. Açılırsa, kullanıcının kendi girdiği Google Gemini
-  API anahtarıyla fiş fotoğrafı Google'a gönderilir; anahtar cihazda saklanır.
+- Uygulamada **AI / bulut tabanlı fiş düzeltme yoktur**; tüm OCR ve ayrıştırma cihaz üzerinde çalışır.
+  Eski sürümlerden kalan kayıtlı API anahtarı varsa açılışta silinir.
 - QR/karekod içindeki herkese açık fatura bağlantıları (varsa) doğrudan ilgili adresten okunabilir;
   OCR verisi bu istekte gönderilmez.
 

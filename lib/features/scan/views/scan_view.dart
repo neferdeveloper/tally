@@ -22,7 +22,6 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../data/models/transaction.dart';
 import '../../../data/repositories/logo_repository.dart';
 import '../../../data/repositories/transaction_repository.dart';
-import '../services/receipt_ai_service.dart';
 import '../services/receipt_barcode_service.dart';
 import '../services/receipt_link_service.dart';
 import '../utils/receipt_code_parser.dart';
@@ -959,25 +958,6 @@ class _ScanViewState extends State<ScanView> with WidgetsBindingObserver {
         debugPrint('Mükerrer kontrolü atlandı: $error');
       }
 
-      // "AI ile düzelt" yalnızca ayar + anahtar varsa sunulur. Görüntü,
-      // kullanıcı butona bastığında tek seferlik olarak okunur.
-      Future<AiSuggestion> Function()? aiFix;
-      final settings = Get.isRegistered<SettingsController>()
-          ? Get.find<SettingsController>()
-          : null;
-      if (settings != null && settings.aiFixAvailable) {
-        final aiSource = rectified?.path ?? path;
-        final snapshot = parsed;
-        aiFix = () async {
-          final bytes = await File(aiSource).readAsBytes();
-          return ReceiptAiService.suggest(
-            imageBytes: bytes,
-            current: snapshot,
-            apiKey: settings.aiApiKey.value,
-          );
-        };
-      }
-
       if (!mounted) return;
       setState(() {
         _externalFlow = true;
@@ -990,7 +970,6 @@ class _ScanViewState extends State<ScanView> with WidgetsBindingObserver {
         File(path),
         rectified: rectifiedFile,
         duplicates: duplicates,
-        onAiFix: aiFix,
       );
     } catch (_) {
       await _showError(
@@ -1108,7 +1087,6 @@ class _ScanViewState extends State<ScanView> with WidgetsBindingObserver {
     File imageFile, {
     File? rectified,
     ReceiptDuplicateFinder? duplicates,
-    Future<AiSuggestion> Function()? onAiFix,
   }) async {
     final transactionId = const Uuid().v4();
     final result = await ReceiptConfirmationSheet.show(
@@ -1117,7 +1095,6 @@ class _ScanViewState extends State<ScanView> with WidgetsBindingObserver {
       imageFile: imageFile,
       rectifiedImage: rectified,
       duplicates: duplicates,
-      onAiFix: onAiFix,
       onSave: (data) => _saveReceipt(
         data,
         transactionId: transactionId,

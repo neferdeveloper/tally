@@ -41,11 +41,6 @@ class SettingsController extends GetxController {
   /// Belge kilitlenince fişin kendiliğinden çekilmesi.
   final RxBool autoCapture = true.obs;
 
-  /// "AI ile düzelt" — varsayılan kapalı; yalnızca kullanıcı basınca ve
-  /// anahtar girilmişse görüntü buluta gönderilir.
-  final RxBool aiScanEnabled = false.obs;
-  final RxString aiApiKey = ''.obs;
-
   /// İlk açılışta daktilo metni soruldu mu?
   final RxBool greetingPrompted = false.obs;
   final RxBool settingsReady = false.obs;
@@ -71,11 +66,9 @@ class SettingsController extends GetxController {
     autoCapture.value =
         _settingsBox.get('scan_auto_capture', defaultValue: true) as bool? ??
         true;
-    aiScanEnabled.value =
-        _settingsBox.get('scan_ai_enabled', defaultValue: false) as bool? ??
-        false;
-    aiApiKey.value =
-        _settingsBox.get('scan_ai_api_key', defaultValue: '') as String? ?? '';
+    // Kaldırılan AI özelliğinden kalan kayıtlı anahtarı temizle.
+    await _settingsBox.delete('scan_ai_enabled');
+    await _settingsBox.delete('scan_ai_api_key');
     userName.value =
         _settingsBox.get('user_name', defaultValue: '') as String? ?? '';
     greetingPrompted.value =
@@ -266,24 +259,6 @@ class SettingsController extends GetxController {
     autoCapture.value = enabled;
     await _settingsBox.put('scan_auto_capture', enabled);
   }
-
-  Future<void> setAiScanEnabled(bool enabled) async {
-    await _initialization;
-    aiScanEnabled.value = enabled;
-    await _settingsBox.put('scan_ai_enabled', enabled);
-  }
-
-  /// API anahtarı cihazda (Hive) saklanır; sunucumuza gönderilmez.
-  Future<void> setAiApiKey(String key) async {
-    await _initialization;
-    final trimmed = key.trim();
-    aiApiKey.value = trimmed;
-    await _settingsBox.put('scan_ai_api_key', trimmed);
-  }
-
-  /// AI düzeltmesi kullanılabilir mi? Ayar açık ve anahtar dolu olmalı.
-  bool get aiFixAvailable =>
-      aiScanEnabled.value && aiApiKey.value.trim().isNotEmpty;
 
   Future<void> exportToCsv() async {
     final transactions = _repository.getAll();

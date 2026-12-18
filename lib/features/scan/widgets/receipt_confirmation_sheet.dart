@@ -15,7 +15,6 @@ import '../../../data/models/transaction.dart';
 import '../../../data/repositories/custom_company_repository.dart';
 import '../../transactions/widgets/category_selector.dart';
 import '../../transactions/widgets/thousands_separator_formatter.dart';
-import '../services/receipt_ai_service.dart';
 import '../utils/receipt_identity.dart';
 import '../utils/receipt_parser.dart';
 
@@ -63,9 +62,6 @@ class ReceiptConfirmationSheet extends StatefulWidget {
   final DuplicateReceipt? duplicate;
   final ReceiptDuplicateFinder? duplicates;
 
-  /// "AI ile düzelt" tetiklendiğinde çalışır; null ise buton gösterilmez.
-  final Future<AiSuggestion> Function()? onAiFix;
-
   /// null dönerse kayıt tamamlanır. Aksi durumda form, düzeltilebilen
   /// alanları kaybetmeden hata metnini gösterir.
   final Future<String?> Function(ReceiptConfirmationResult result)? onSave;
@@ -77,7 +73,6 @@ class ReceiptConfirmationSheet extends StatefulWidget {
     this.rectifiedImage,
     this.duplicate,
     this.duplicates,
-    this.onAiFix,
     this.onSave,
   });
 
@@ -89,7 +84,6 @@ class ReceiptConfirmationSheet extends StatefulWidget {
     File? rectifiedImage,
     DuplicateReceipt? duplicate,
     ReceiptDuplicateFinder? duplicates,
-    Future<AiSuggestion> Function()? onAiFix,
     Future<String?> Function(ReceiptConfirmationResult result)? onSave,
   }) {
     return showModalBottomSheet<ReceiptConfirmationResult>(
@@ -105,7 +99,6 @@ class ReceiptConfirmationSheet extends StatefulWidget {
         rectifiedImage: rectifiedImage,
         duplicate: duplicate,
         duplicates: duplicates,
-        onAiFix: onAiFix,
         onSave: onSave,
       ),
     );
@@ -144,11 +137,7 @@ class _ReceiptConfirmationSheetState extends State<ReceiptConfirmationSheet> {
       _companyController.text.trim() != (_receipt.companyName?.trim() ?? '');
   List<CustomCompany> _savedCompanies = [];
 
-  /// AI düzeltmesi uygulandığında değişen kayıt; aksi hâlde widget.receipt.
   late ParsedReceipt _receipt;
-  bool _aiBusy = false;
-  String? _aiError;
-  AiSuggestion? _pendingAi;
 
   File get _previewImage => widget.rectifiedImage ?? widget.imageFile;
 
@@ -230,7 +219,7 @@ class _ReceiptConfirmationSheetState extends State<ReceiptConfirmationSheet> {
   }
 
   Future<void> _submit() async {
-    if (_saving || _confirming || _aiBusy || !_canSave) return;
+    if (_saving || _confirming || !_canSave) return;
     FocusScope.of(context).unfocus();
     final result = ReceiptConfirmationResult(
       amount: _parsedAmount!,
@@ -351,12 +340,6 @@ class _ReceiptConfirmationSheetState extends State<ReceiptConfirmationSheet> {
                                 _buildTotalChoices(isDark),
                               _buildDuplicateBanner(isDark, primary, secondary),
                               _buildWarnings(context, isDark),
-                              _buildAiSection(
-                                context,
-                                isDark,
-                                primary,
-                                secondary,
-                              ),
                               _buildMerchantSection(
                                 context,
                                 isDark,
@@ -944,211 +927,6 @@ class _ReceiptConfirmationSheetState extends State<ReceiptConfirmationSheet> {
         ],
       ),
     );
-  }
-
-  /// "AI ile düzelt" — yalnızca ayarlarda açık + anahtar varsa görünür.
-  ///
-  /// Hiçbir alan sessizce değişmez: AI farkları satır satır gösterilir ve
-  /// kullanıcı "Uygula" demeden forma yazılmaz.
-  Widget _buildAiSection(
-    BuildContext context,
-    bool isDark,
-    Color primary,
-    Color secondary,
-  ) {
-    final trigger = widget.onAiFix;
-    if (trigger == null) return const SizedBox.shrink();
-
-    final action = isDark ? AppColors.darkAction : AppColors.lightAction;
-    final surface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-    final suggestion = _pendingAi;
-
-    if (suggestion != null) {
-      return Container(
-        margin: const EdgeInsets.only(top: 8),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Color.alphaBlend(action.withValues(alpha: 0.06), surface),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: action.withValues(alpha: 0.35)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(CupertinoIcons.sparkles, size: 16, color: action),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    suggestion.hasChanges ? 'AI önerisi' : 'AI OCR’ı doğruladı',
-                    style: AppTypography.footnote(
-                      color: primary,
-                    ).copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                Text(
-                  '%${(suggestion.confidence * 100).round()}',
-                  style: AppTypography.caption(color: secondary),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            if (suggestion.changes.isEmpty)
-              Text(
-                'AI, okunan tutar ve satıcıyla aynı sonucu verdi. Uygulanacak '
-                'bir değişiklik yok.',
-                style: AppTypography.caption(color: secondary),
-              )
-            else
-              for (final change in suggestion.changes)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    '• $change',
-                    style: AppTypography.caption(color: primary),
-                  ),
-                ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                if (suggestion.hasChanges)
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _applyAi,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: action,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(0, AppColors.minTouchTarget),
-                      ),
-                      child: const Text('Uygula'),
-                    ),
-                  ),
-                if (suggestion.hasChanges) const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => setState(() => _pendingAi = null),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, AppColors.minTouchTarget),
-                      side: BorderSide(
-                        color: isDark
-                            ? AppColors.scannerHairline
-                            : AppColors.lightSurfaceVariant,
-                      ),
-                      foregroundColor: secondary,
-                    ),
-                    child: const Text('Yoksay'),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 4, bottom: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          OutlinedButton.icon(
-            onPressed: _aiBusy ? null : () => _runAi(trigger),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, AppColors.minTouchTarget),
-              foregroundColor: action,
-              side: BorderSide(color: action.withValues(alpha: 0.45)),
-            ),
-            icon: _aiBusy
-                ? SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation(action),
-                    ),
-                  )
-                : const Icon(CupertinoIcons.sparkles, size: 16),
-            label: Text(_aiBusy ? 'AI fişi okuyor…' : 'AI ile düzelt'),
-          ),
-          if (_aiError != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                _aiError!,
-                style: AppTypography.caption(
-                  color: isDark
-                      ? AppColors.scannerDanger
-                      : AppColors.lightDanger,
-                ),
-              ),
-            ),
-          if (!_aiBusy && _aiError == null)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                'Kırpılmış fiş görseli tek seferlik olarak AI servisine gönderilir.',
-                style: AppTypography.caption(color: secondary),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _runAi(Future<AiSuggestion> Function() trigger) async {
-    setState(() {
-      _aiBusy = true;
-      _aiError = null;
-    });
-    try {
-      final suggestion = await trigger();
-      if (!mounted) return;
-      setState(() {
-        _pendingAi = suggestion;
-        _aiBusy = false;
-      });
-    } on AiScanException catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _aiError = error.message;
-        _aiBusy = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _aiError = 'AI düzeltmesi tamamlanamadı. Tekrar deneyin.';
-        _aiBusy = false;
-      });
-    }
-  }
-
-  /// AI alanlarını forma ve yerel kayda uygular.
-  void _applyAi() {
-    final suggestion = _pendingAi;
-    if (suggestion == null) return;
-
-    final updated = suggestion.applyTo(_receipt);
-    setState(() {
-      _receipt = updated;
-      _pendingAi = null;
-      if (updated.totalAmount != null) {
-        _amountController.text = CurrencyFormatter.formatWithoutSymbol(
-          updated.totalAmount!,
-        );
-      }
-      if (updated.companyName != null && updated.companyName!.isNotEmpty) {
-        _companyController.text = updated.companyName!;
-        if (!_titleEdited) {
-          _titleController.text = '${updated.companyName} Fişi';
-        }
-      }
-      if (updated.suggestedCategoryId != null) {
-        _selectedCategory = updated.suggestedCategoryId!;
-      }
-      if (updated.date != null && !_dateEdited) _selectedDate = updated.date!;
-    });
-    HapticFeedback.lightImpact();
   }
 
   Widget _buildWarnings(BuildContext context, bool isDark) {
@@ -2134,7 +1912,7 @@ class _ReceiptConfirmationSheetState extends State<ReceiptConfirmationSheet> {
               ),
             ),
           FilledButton(
-            onPressed: _canSave && !_saving && !_aiBusy ? _submit : null,
+            onPressed: _canSave && !_saving ? _submit : null,
             style: FilledButton.styleFrom(
               backgroundColor: primary,
               foregroundColor: onPrimary,

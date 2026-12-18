@@ -7,7 +7,7 @@ import 'receipt_code_parser.dart';
 /// veya kalem bilgisi taşımaz. Bu yüzden barkod burada yalnızca:
 /// * fiş numarası boş kaldığında kimlik alanını doldurmak,
 /// * aynı fişin iki kez kaydedilmesini yakalamak,
-/// * AI düzeltmesine çapa vermek
+/// * Yinelenen fişleri ayırt etmek
 /// için kullanılır. Tutar asla barkoddan okunmaz.
 class ReceiptIdentity {
   const ReceiptIdentity({

@@ -32,5 +32,5 @@ tam metinler paket kaynaklarında ve `pubspec.lock` ile sabitlenen sürümlerde 
   SIL OFL 1.1 lisanslı **Manrope** eklenmiştir.
 - Üçüncü taraf marka logoları dağıtıma dahil değildir; uygulama kullanıcı tarafından eklenen
   logoları cihazda saklar.
-- Google ML Kit ve Gemini API kullanımı Google'ın ilgili hizmet şartlarına tabidir; Gemini
-  tarama özelliği isteğe bağlıdır ve yalnızca kullanıcının kendi API anahtarıyla çalışır.
+- Google ML Kit kullanımı Google'ın ilgili hizmet şartlarına tabidir. Uygulamada AI / bulut tabanlı
+  fiş düzeltme özelliği bulunmaz; `http` paketi yalnızca QR koddaki fatura bağlantılarını okumak için kullanılır.

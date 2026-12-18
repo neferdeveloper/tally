@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 /// * Gider tutarları nötr mürekkeple yazılır; kırmızı yalnızca gerçek
 ///   tehlike (negatif bakiye, silme, doğrulama hatası) için ayrılmıştır.
 /// * Vurgu (terracotta) aksiyon ve seçim içindir; mavi (`action`) yalnızca
-///   tarama/AI gibi seyrek, yüksek dikkat isteyen CTA'larda kullanılır.
+///   tarama gibi seyrek, yüksek dikkat isteyen CTA'larda kullanılır.
 abstract final class AppColors {
   // --- Dark Mode (sıcak siyah) ---
   static const Color darkBackground = Color(0xFF14110F);
