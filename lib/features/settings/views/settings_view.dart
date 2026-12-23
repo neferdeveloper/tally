@@ -6,6 +6,7 @@ import '../../../app/routes/app_routes.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../widgets/dialogs/delete_confirmation_dialog.dart';
+import '../../reminders/reminder_service.dart';
 import '../../subscriptions/controllers/subscription_controller.dart';
 import '../controllers/settings_controller.dart';
 import '../widgets/edit_name_dialog.dart';
@@ -154,6 +155,63 @@ class SettingsView extends StatelessWidget {
                     ],
                   ),
                   onTap: () => Get.toNamed(AppRoutes.subscriptions),
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              Text(ReminderService.isSupported ? 'BÜTÇE VE HATIRLATMA' : 'BÜTÇE', style: AppTypography.caption(color: secondaryColor)),
+              const SizedBox(height: 8),
+              AppCard(
+                useOwnLayer: false,
+                padding: EdgeInsets.zero,
+                shape: const AppSuperellipse(borderRadius: 16),
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: accentColor.withValues(alpha: 0.14),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(CupertinoIcons.gauge, color: accentColor, size: 20),
+                      ),
+                      title: Text('Bütçe Limitleri', style: AppTypography.body(color: primaryColor)),
+                      subtitle: Text(
+                        'Kategori başına aylık harcama sınırı',
+                        style: AppTypography.caption(color: secondaryColor),
+                      ),
+                      trailing: Icon(CupertinoIcons.chevron_right, size: 16, color: secondaryColor),
+                      onTap: () => Get.toNamed(AppRoutes.budgets),
+                    ),
+                    if (ReminderService.isSupported) ...[
+                      Divider(color: dividerColor, height: 1),
+                      Obx(
+                        () => SwitchListTile.adaptive(
+                          secondary: Icon(CupertinoIcons.bell, color: secondaryColor),
+                          title: Text(
+                            'Ödeme Hatırlatması',
+                            style: AppTypography.body(color: primaryColor),
+                          ),
+                          subtitle: Text(
+                            'Ödeme gününden bir gün önce saat 09.00 civarında',
+                            style: AppTypography.caption(color: secondaryColor),
+                          ),
+                          value: controller.paymentReminders.value,
+                          activeTrackColor: AppColors.accentOf(isDark),
+                          onChanged: (value) async {
+                            if (await controller.setPaymentReminders(value)) return;
+                            Get.snackbar(
+                              'Bildirim izni yok',
+                              'Telefon ayarlarından Tally için bildirimlere izin ver.',
+                              snackPosition: SnackPosition.BOTTOM,
+                              margin: const EdgeInsets.all(16),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
               const SizedBox(height: 24),
@@ -334,6 +392,29 @@ class SettingsView extends StatelessWidget {
                 shape: const AppSuperellipse(borderRadius: 16),
                 child: Column(
                   children: [
+                    ListTile(
+                      leading: Icon(CupertinoIcons.archivebox, color: accentColor),
+                      title: Text('Tam Yedek Al', style: AppTypography.body(color: primaryColor)),
+                      subtitle: Text(
+                        'İşlemler, abonelikler, bütçeler, logolar ve fiş görselleri',
+                        style: AppTypography.caption(color: secondaryColor),
+                      ),
+                      trailing: Icon(CupertinoIcons.chevron_right, size: 16, color: secondaryColor),
+                      onTap: controller.exportBackup,
+                    ),
+                    Divider(color: dividerColor, height: 1),
+                    ListTile(
+                      leading: Icon(CupertinoIcons.arrow_counterclockwise, color: accentColor),
+                      title: Text('Yedekten Geri Yükle', style: AppTypography.body(color: primaryColor)),
+                      subtitle: Text(
+                        'Mevcut kayıtlar silinmez, yedektekiler eklenir',
+                        style: AppTypography.caption(color: secondaryColor),
+                      ),
+                      trailing: Icon(CupertinoIcons.chevron_right, size: 16, color: secondaryColor),
+                      onTap: controller.importBackup,
+                    ),
+                    Divider(color: dividerColor, height: 1),
+
                     // CSV Dışa Aktar
                     ListTile(
                       leading: Icon(CupertinoIcons.share, color: isDark ? AppColors.darkAccent : AppColors.lightAccent),
@@ -392,7 +473,7 @@ class SettingsView extends StatelessWidget {
                     ListTile(
                       leading: Icon(CupertinoIcons.info_circle, color: secondaryColor),
                       title: Text('Sürüm', style: AppTypography.body(color: primaryColor)),
-                      trailing: Text('v1.3.2', style: AppTypography.body(color: secondaryColor)),
+                      trailing: Text('v1.4.0', style: AppTypography.body(color: secondaryColor)),
                     ),
                   ],
                 ),
@@ -403,7 +484,6 @@ class SettingsView extends StatelessWidget {
       ),
     );
   }
-
 }
 
 /// Vurgu rengi seçeneği: renk dairesi + seçili halka.

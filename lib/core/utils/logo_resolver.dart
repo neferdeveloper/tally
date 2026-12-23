@@ -1,8 +1,6 @@
 import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:path_provider/path_provider.dart';
-import '../constants/bank_logos.dart';
-import '../constants/company_logos.dart';
 
 /// Logosu olmayan şirket / fatura / eczane kayıtları için ikinci (kategori) ikon.
 class CategoryBadge {
@@ -60,12 +58,16 @@ abstract final class LogoResolver {
     if (localAssetMap.containsKey(key)) {
       return localAssetMap[key];
     }
-    for (final entry in localAssetMap.entries) {
-      if (key.contains(entry.key) || entry.key.contains(key)) {
-        return entry.value;
+    // Yalnız tam kelime eşleşir: "Market" ŞOK'a, "Bimeks" BİM'e dönmesin.
+    // Birden çok aday varsa en uzun (en özgül) anahtar kazanır.
+    final padded = '_${key}_';
+    String? best;
+    for (final brand in localAssetMap.keys) {
+      if (padded.contains('_${brand}_') && brand.length > (best?.length ?? 0)) {
+        best = brand;
       }
     }
-    return null;
+    return best == null ? null : localAssetMap[best];
   }
 
   /// "Elektrik faturası", "X Eczanesi" gibi logosu olmayan kayıtlar için ikon.
@@ -77,32 +79,6 @@ abstract final class LogoResolver {
         if (key.contains(term)) return entry.$2;
       }
     }
-    return null;
-  }
-
-  /// Normalize isimden logo URL'sini bulur (tam veya alt dize eşleşmesi)
-  static String? findLogoUrl(String name) {
-    final key = normalize(name);
-    if (key.isEmpty) return null;
-
-    if (BankLogos.map.containsKey(key)) {
-      return BankLogos.map[key];
-    }
-    if (CompanyLogos.map.containsKey(key)) {
-      return CompanyLogos.map[key];
-    }
-
-    for (final entry in BankLogos.map.entries) {
-      if (key.contains(entry.key) || entry.key.contains(key)) {
-        return entry.value;
-      }
-    }
-    for (final entry in CompanyLogos.map.entries) {
-      if (key.contains(entry.key) || entry.key.contains(key)) {
-        return entry.value;
-      }
-    }
-
     return null;
   }
 
@@ -160,52 +136,27 @@ abstract final class LogoResolver {
     }
   }
 
-  /// Tek seferlik indirip cihaza kalıcı olarak kaydeder, dosya yolunu döndürür.
-  static Future<String?> resolveAndCacheLogo(String companyName) async {
+  /// Sırasıyla: kullanıcının logosu, gömülü marka logosu, eskiden indirilmiş dosya.
+  /// İnternete çıkmaz.
+  static Future<String?> resolveStoredLogo(String companyName) async {
     final key = normalize(companyName);
     if (key.isEmpty) return null;
 
     try {
       final docDir = await getApplicationDocumentsDirectory();
-      final logosDir = Directory('${docDir.path}/logos');
-      if (!await logosDir.exists()) {
-        await logosDir.create(recursive: true);
-      }
 
       // Kullanıcının galeriden eklediği logo, hazır marka logosundan önce gelir.
-      final customFile = File('${logosDir.path}/custom_$key.png');
-      if (await customFile.exists()) {
-        return customFile.path;
-      }
+      final customFile = File('${docDir.path}/logos/custom_$key.png');
+      if (await customFile.exists()) return customFile.path;
 
       final asset = getLocalAssetLogo(companyName);
       if (asset != null) return asset;
 
-      final localFile = File('${logosDir.path}/$key.png');
-      if (await localFile.exists()) {
-        return localFile.path;
-      }
-
-      final url = findLogoUrl(companyName);
-      if (url == null) return null;
-
-      final request = await HttpClient().getUrl(Uri.parse(url));
-      final response = await request.close();
-
-      if (response.statusCode == 200) {
-        final bytes = await response.fold<List<int>>(
-          <int>[],
-          (prev, elem) => prev..addAll(elem),
-        );
-        if (bytes.isNotEmpty) {
-          await localFile.writeAsBytes(bytes);
-          return localFile.path;
-        }
-      }
+      final cached = File('${docDir.path}/logos/$key.png');
+      if (await cached.exists()) return cached.path;
     } catch (_) {
-      // Hata durumunda sessizce null döndürür
+      // Depolama okunamazsa logosuz devam edilir.
     }
-
     return null;
   }
 }

@@ -13,6 +13,8 @@ class Subscription extends HiveObject {
   DateTime? lastProcessedDate; // En son hangi ay/yıl için işlem oluşturulduğu
   DateTime createdDate;
   TransactionType type; // income | expense
+  int? installmentCount; // Taksitli ödemede toplam taksit; süresizse null
+  int installmentsPaid; // Kaydı oluşmuş (veya önceden ödenmiş) taksit sayısı
 
   Subscription({
     required this.id,
@@ -25,7 +27,15 @@ class Subscription extends HiveObject {
     this.lastProcessedDate,
     required this.createdDate,
     this.type = TransactionType.expense,
+    this.installmentCount,
+    this.installmentsPaid = 0,
   });
+
+  static const _unchanged = Object();
+
+  bool get isInstallment => installmentCount != null;
+  bool get isCompleted =>
+      isInstallment && installmentsPaid >= installmentCount!;
 
   bool get isIncome => type == TransactionType.income;
   bool get isExpense => type == TransactionType.expense;
@@ -65,6 +75,8 @@ class Subscription extends HiveObject {
     DateTime? lastProcessedDate,
     DateTime? createdDate,
     TransactionType? type,
+    Object? installmentCount = _unchanged,
+    int? installmentsPaid,
   }) {
     return Subscription(
       id: id ?? this.id,
@@ -77,6 +89,10 @@ class Subscription extends HiveObject {
       lastProcessedDate: lastProcessedDate ?? this.lastProcessedDate,
       createdDate: createdDate ?? this.createdDate,
       type: type ?? this.type,
+      installmentCount: identical(installmentCount, _unchanged)
+          ? this.installmentCount
+          : installmentCount as int?,
+      installmentsPaid: installmentsPaid ?? this.installmentsPaid,
     );
   }
 }
@@ -104,13 +120,15 @@ class SubscriptionAdapter extends TypeAdapter<Subscription> {
       type: (fields[9] as num?)?.toInt() == TransactionType.income.index
           ? TransactionType.income
           : TransactionType.expense,
+      installmentCount: (fields[10] as num?)?.toInt(),
+      installmentsPaid: (fields[11] as num?)?.toInt() ?? 0,
     );
   }
 
   @override
   void write(BinaryWriter writer, Subscription obj) {
     writer
-      ..writeByte(10)
+      ..writeByte(12)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -130,7 +148,11 @@ class SubscriptionAdapter extends TypeAdapter<Subscription> {
       ..writeByte(8)
       ..write(obj.createdDate)
       ..writeByte(9)
-      ..write(obj.type.index);
+      ..write(obj.type.index)
+      ..writeByte(10)
+      ..write(obj.installmentCount)
+      ..writeByte(11)
+      ..write(obj.installmentsPaid);
   }
 
   @override

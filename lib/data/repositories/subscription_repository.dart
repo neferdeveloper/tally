@@ -42,7 +42,10 @@ class SubscriptionRepository {
         !sub.amount.isFinite ||
         sub.amount <= 0 ||
         sub.billingDay < 1 ||
-        sub.billingDay > 31) {
+        sub.billingDay > 31 ||
+        (sub.installmentCount != null &&
+            (sub.installmentCount! < 1 || sub.installmentCount! > 120)) ||
+        sub.installmentsPaid < 0) {
       throw ArgumentError(
         'Geçerli bir abonelik adı, tutarı ve ödeme günü gereklidir.',
       );

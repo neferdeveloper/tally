@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import '../../budgets/widgets/budget_card.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
@@ -17,6 +18,7 @@ import '../widgets/typewriter_greeting.dart';
 import '../../home/controllers/home_shell_controller.dart';
 import '../../settings/controllers/settings_controller.dart';
 import '../../subscriptions/widgets/recurring_summary_card.dart';
+import '../../wrapped/widgets/wrapped_entry_card.dart';
 
 class DashboardView extends StatelessWidget {
   const DashboardView({super.key});
@@ -122,6 +124,9 @@ class DashboardView extends StatelessWidget {
                 ),
               ),
 
+              // Aralık ve Ocak'ta yıllık özet daveti
+              const SliverToBoxAdapter(child: WrappedSeasonBanner()),
+
               // Özet Bakiye & Gelir-Gider Hero Kartı
               SliverToBoxAdapter(
                 child: Padding(
@@ -187,6 +192,8 @@ class DashboardView extends StatelessWidget {
                   );
                 }),
               ),
+
+              const SliverToBoxAdapter(child: BudgetCard()),
 
               // Düzenli gelir & ödemeler özeti
               const SliverToBoxAdapter(child: RecurringSummaryCard()),

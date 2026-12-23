@@ -94,8 +94,6 @@ abstract final class AppColors {
   /// Seçili vurgu rengi kimliği (Hive'da bu saklanır).
   static String get accentId => _accent.id;
 
-  static AccentPreset get accentPreset => _accent;
-
   static void setAccent(String id) {
     _accent = accentPresets.firstWhere(
       (preset) => preset.id == id,
@@ -119,9 +117,6 @@ abstract final class AppColors {
   static Color surfaceVariantOf(bool isDark) =>
       isDark ? darkSurfaceVariant : lightSurfaceVariant;
 
-  /// Vurgu renginin zeminde okunur tonu (grafik ve metin için).
-  static Color accentOn(bool isDark) => accentOf(isDark);
-
   /// Ayraç (hairline) renkleri.
   static const Color hairlineLight = Color(0xFFEDE6DE);
   static const Color hairlineDark = Color(0x14FFFFFF);
@@ -132,14 +127,6 @@ abstract final class AppColors {
   static const Color shadowLight = Color(0x0F3A2A1A);
   static const Color shadowLightStrong = Color(0x0A3A2A1A);
   static const Color shadowDark = Color(0x40000000);
-
-  // --- Liquid Glass Parametre Sabitleri (navbar korunur) ---
-  static const double glassBlurSigma = 16.0;
-  static const double glassOpacityDark = 0.20;
-  static const double glassOpacityLight = 0.25;
-  static const double glassBorderRadius = 20.0;
-  static const Color glassBorderColorDark = Color(0x40FFFFFF);
-  static const Color glassBorderColorLight = Color(0x30000000);
 
   // --- Tarayıcı (kamera üstü koyu zemin) Semantik Renkleri ---
   // Kamera önizlemesi her zaman koyu bir zemin gerektirir; bu yüzden tarayıcı
@@ -178,7 +165,6 @@ abstract final class AppColors {
   // --- Köşe yarıçapları ---
   static const double radiusCard = 20;
   static const double radiusSheet = 24;
-  static const double radiusInput = 14;
   static const double radiusChip = 999;
 
   /// Grafik serisi paleti. Sıcak kâğıt zemininde de koyu zeminde de okunur;

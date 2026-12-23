@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:get/get.dart';
 import '../../../data/models/subscription.dart';
 import '../../../data/repositories/subscription_repository.dart';
 import '../../dashboard/controllers/dashboard_controller.dart';
+import '../../reminders/reminder_service.dart';
 import '../services/subscription_service.dart';
 
 class SubscriptionController extends GetxController {
@@ -11,12 +14,6 @@ class SubscriptionController extends GetxController {
   final RxList<Subscription> subscriptions = <Subscription>[].obs;
   final RxDouble totalMonthlyExpense = 0.0.obs;
   final RxDouble totalMonthlyIncome = 0.0.obs;
-
-  List<Subscription> get incomeSubscriptions =>
-      subscriptions.where((s) => s.isIncome).toList();
-
-  List<Subscription> get expenseSubscriptions =>
-      subscriptions.where((s) => s.isExpense).toList();
 
   @override
   void onInit() {
@@ -29,6 +26,7 @@ class SubscriptionController extends GetxController {
     subscriptions.value = _repository.getAll();
     totalMonthlyExpense.value = _repository.getTotalMonthlyExpense();
     totalMonthlyIncome.value = _repository.getTotalMonthlyIncome();
+    unawaited(ReminderService.sync());
   }
 
   /// Uygulama açılışında veya abonelik işlemlerinden sonra otomatik vadeleri kontrol et
@@ -52,7 +50,9 @@ class SubscriptionController extends GetxController {
   }
 
   Future<void> updateSubscription(Subscription sub) async {
-    await _repository.update(sub);
+    final old = _repository.getById(sub.id);
+    final resumed = old != null && !old.isActive && sub.isActive;
+    await _repository.update(resumed ? skipPausedMonths(sub) : sub);
     loadSubscriptions();
     await processDueSubscriptions();
   }
@@ -68,12 +68,25 @@ class SubscriptionController extends GetxController {
   }
 
   Future<void> toggleActive(Subscription sub) async {
-    final updated = sub.copyWith(isActive: !sub.isActive);
+    if (!sub.isActive && sub.isCompleted) return;
+    var updated = sub.copyWith(isActive: !sub.isActive);
+    if (updated.isActive) updated = skipPausedMonths(updated);
     await _repository.update(updated);
     loadSubscriptions();
     if (updated.isActive) {
       await processDueSubscriptions();
     }
+  }
+
+  /// Duraklatılan aylar ödenmemiş sayılır; yalnız içinde bulunulan aydan
+  /// itibaren işlenir.
+  static Subscription skipPausedMonths(Subscription sub, {DateTime? now}) {
+    final today = now ?? DateTime.now();
+    final floor = sub.billingDateFor(today.year, today.month - 1);
+    final last = sub.lastProcessedDate;
+    return last != null && !last.isBefore(floor)
+        ? sub
+        : sub.copyWith(lastProcessedDate: floor);
   }
 
   /// Belirli bir aboneliğin bir sonraki ödemesine kaç gün kaldığını hesaplar

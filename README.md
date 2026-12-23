@@ -10,7 +10,11 @@ Flutter 3.44+ · Dart 3.12 · GetX 4.6 · Hive 2.2 · ML Kit Text Recognition
 ## Özellikler
 
 - Gelir/gider işlemleri, kategoriler, özel şirketler ve bütçe özeti.
-- Grafiklerle aylık raporlar (`fl_chart`).
+- Grafiklerle aylık raporlar (`fl_chart`) ve paylaşılabilir yıl özeti.
+- **Bütçe limitleri:** gider kategorisi başına aylık harcama sınırı.
+- **Taksitli ödemeler:** son taksitten sonra kendiliğinden durur.
+- **Ödeme hatırlatması:** ödeme gününden bir gün önce yerel bildirim (isteğe bağlı).
+- **Tam yedek:** işlemler, abonelikler, bütçeler ve fiş görselleri tek dosyada; geri yükleme mevcut kayıtları silmez.
 - **Fiş / fatura tarama:** kamera veya galeriden görüntü alıp cihaz üzerinde OCR ile tutar, tarih,
   KDV, ödeme yöntemi ve kalemleri çıkarır; onay ekranında düzeltilebilir.
 - **Çok katmanlı çevrimdışı ayrıştırma hattı:** OCR görüntü hazırlığı, Türkçe fiş metni temizleme,
@@ -21,7 +25,7 @@ Flutter 3.44+ · Dart 3.12 · GetX 4.6 · Hive 2.2 · ML Kit Text Recognition
 
 ## İndirme
 
-Releases bölümündeki `Tally-1.3.4-release.apk` dosyasını Android 8+ cihaza kurun.
+Releases bölümündeki `Tally-<sürüm>-release.apk` dosyasını Android 8+ cihaza kurun.
 
 > Not: Depodaki imza yapılandırması olmadan üretilen APK geliştirme (debug) anahtarıyla imzalanır.
 > Play Store yayını için kendi keystore'unuzu yapılandırın (`android/key.properties`).

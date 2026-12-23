@@ -137,7 +137,7 @@ class _ReceiptConfirmationSheetState extends State<ReceiptConfirmationSheet> {
       _companyController.text.trim() != (_receipt.companyName?.trim() ?? '');
   List<CustomCompany> _savedCompanies = [];
 
-  late ParsedReceipt _receipt;
+  late final ParsedReceipt _receipt;
 
   File get _previewImage => widget.rectifiedImage ?? widget.imageFile;
 

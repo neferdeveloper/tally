@@ -10,13 +10,16 @@ import 'package:share_plus/share_plus.dart';
 import '../widgets/logo_crop_sheet.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/utils/backup_codec.dart';
 import '../../../core/utils/csv_exchange.dart';
 import '../../../core/utils/logo_resolver.dart';
 import '../../../data/models/custom_company.dart';
 import '../../../data/models/transaction.dart';
 import '../../../data/repositories/custom_company_repository.dart';
+import '../../../data/repositories/subscription_repository.dart';
 import '../../../data/repositories/transaction_repository.dart';
 import '../../dashboard/controllers/dashboard_controller.dart';
+import '../../reminders/reminder_service.dart';
 import '../../reports/controllers/reports_controller.dart';
 import '../../subscriptions/controllers/subscription_controller.dart';
 import '../../transactions/controllers/transactions_list_controller.dart';
@@ -40,6 +43,12 @@ class SettingsController extends GetxController {
 
   /// Belge kilitlenince fişin kendiliğinden çekilmesi.
   final RxBool autoCapture = true.obs;
+
+  /// Ödeme gününden bir gün önce bildirim.
+  final RxBool paymentReminders = false.obs;
+
+  /// Gider kategorisi kimliği -> aylık limit.
+  final RxMap<String, double> budgets = <String, double>{}.obs;
 
   /// İlk açılışta daktilo metni soruldu mu?
   final RxBool greetingPrompted = false.obs;
@@ -66,9 +75,10 @@ class SettingsController extends GetxController {
     autoCapture.value =
         _settingsBox.get('scan_auto_capture', defaultValue: true) as bool? ??
         true;
-    // Kaldırılan AI özelliğinden kalan kayıtlı anahtarı temizle.
-    await _settingsBox.delete('scan_ai_enabled');
-    await _settingsBox.delete('scan_ai_api_key');
+    // Kaldırılan AI özelliğinden kalan anahtar cihazda durmasın.
+    await _settingsBox.deleteAll(['scan_ai_enabled', 'scan_ai_api_key']);
+    paymentReminders.value = _settingsBox.get('payment_reminders') == true;
+    budgets.assignAll(readBudgets(_settingsBox.get('category_budgets')));
     userName.value =
         _settingsBox.get('user_name', defaultValue: '') as String? ?? '';
     greetingPrompted.value =
@@ -77,6 +87,7 @@ class SettingsController extends GetxController {
     customCompanies.assignAll(await _customCompanies.getAll());
     settingsReady.value = true;
     applyStoredTheme();
+    await ReminderService.sync();
     for (final company in customCompanies) {
       await _syncTransactionsForCompany(company.name);
     }
@@ -227,6 +238,7 @@ class SettingsController extends GetxController {
     await _initialization;
     currencySymbol.value = symbol;
     await _settingsBox.put('currency', symbol);
+    await ReminderService.sync();
   }
 
   Future<void> setWeekStart(bool mondayFirst) async {
@@ -258,6 +270,153 @@ class SettingsController extends GetxController {
     await _initialization;
     autoCapture.value = enabled;
     await _settingsBox.put('scan_auto_capture', enabled);
+  }
+
+  /// İzin verilmezse ayar kapalı kalır ve false döner.
+  Future<bool> setPaymentReminders(bool enabled) async {
+    await _initialization;
+    if (enabled && !await ReminderService.requestPermission()) return false;
+    paymentReminders.value = enabled;
+    await _settingsBox.put('payment_reminders', enabled);
+    await ReminderService.sync();
+    return true;
+  }
+
+  static Map<String, double> readBudgets(Object? raw) => {
+    if (raw is Map)
+      for (final entry in raw.entries)
+        if (entry.value is num && (entry.value as num) > 0)
+          '${entry.key}': (entry.value as num).toDouble(),
+  };
+
+  /// [limit] 0 veya altıysa kategori limiti kaldırılır.
+  Future<void> setBudget(String categoryId, double limit) async {
+    await _initialization;
+    if (limit > 0 && limit.isFinite) {
+      budgets[categoryId] = limit;
+    } else {
+      budgets.remove(categoryId);
+    }
+    await _settingsBox.put('category_budgets', Map<String, double>.of(budgets));
+  }
+
+  /// Yedeğe giren ayarlar ve beklenen türleri.
+  static const Map<String, Type> _backupSettings = {
+    'currency': String,
+    'monday_first': bool,
+    'dark_mode': bool,
+    'keypad_vibration': bool,
+    'accent_id': String,
+    'scan_auto_capture': bool,
+    'user_name': String,
+    'greeting_prompted': bool,
+    'category_budgets': Map,
+  };
+
+  SubscriptionRepository get _subscriptions =>
+      Get.find<SubscriptionRepository>();
+
+  Future<void> exportBackup() async {
+    await _initialization;
+    try {
+      final raw = await BackupCodec.encode(
+        BackupData(
+          transactions: _repository.getAll(),
+          subscriptions: _subscriptions.getAll(),
+          companies: await _customCompanies.getAll(),
+          settings: {
+            for (final key in _backupSettings.keys)
+              if (_settingsBox.containsKey(key)) key: _settingsBox.get(key),
+          },
+        ),
+      );
+      final dir = await getTemporaryDirectory();
+      final day = DateTime.now().toIso8601String().substring(0, 10);
+      final file = File('${dir.path}/tally_yedek_$day.json');
+      await file.writeAsString(raw);
+      await Share.shareXFiles([XFile(file.path)], text: 'Tally yedeği');
+    } catch (_) {
+      _backupMessage('Yedek alınamadı', 'Boş depolama alanını kontrol et.');
+    }
+  }
+
+  /// Yedekteki kayıtları mevcutlarla birleştirir; hiçbir kaydı silmez.
+  Future<void> importBackup() async {
+    await _initialization;
+    final picked = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['json'],
+      allowMultiple: false,
+    );
+    final path = picked?.files.single.path;
+    if (path == null) return;
+
+    try {
+      final data = await BackupCodec.decode(
+        await File(path).readAsString(),
+        await getApplicationDocumentsDirectory(),
+      );
+      await restoreBackup(data);
+      _backupMessage(
+        'Yedek yüklendi',
+        '${data.transactions.length} işlem, '
+            '${data.subscriptions.length} düzenli kayıt geri geldi.',
+      );
+    } on FormatException catch (error) {
+      _backupMessage('Yedek yüklenemedi', error.message);
+    } catch (_) {
+      _backupMessage(
+        'Yedek yüklenemedi',
+        'Dosyayı ve boş depolama alanını kontrol et.',
+      );
+    }
+  }
+
+  Future<void> restoreBackup(BackupData data) async {
+    // İşlemler önce yazılır: düzenli kayıt motoru var olan ayları yinelemesin.
+    for (final tx in data.transactions) {
+      await _repository.add(tx);
+    }
+    for (final sub in data.subscriptions) {
+      await _subscriptions.add(sub);
+    }
+
+    final companies = {
+      for (final c in await _customCompanies.getAll())
+        LogoResolver.normalize(c.name): c,
+      for (final c in data.companies) LogoResolver.normalize(c.name): c,
+    };
+    await _settingsBox.put(CustomCompanyRepository.storageKey, [
+      for (final c in companies.values) c.toJson(),
+    ]);
+
+    for (final entry in data.settings.entries) {
+      final valid = switch (_backupSettings[entry.key]) {
+        const (String) => entry.value is String,
+        const (bool) => entry.value is bool,
+        const (Map) => entry.value is Map,
+        _ => false,
+      };
+      if (valid) await _settingsBox.put(entry.key, entry.value);
+    }
+    await _initSettings();
+
+    if (Get.isRegistered<SubscriptionController>()) {
+      final controller = Get.find<SubscriptionController>();
+      controller.loadSubscriptions();
+      await controller.processDueSubscriptions();
+    }
+    _refreshAfterDataChange();
+  }
+
+  void _backupMessage(String title, String message) {
+    Get.snackbar(
+      title,
+      message,
+      snackPosition: SnackPosition.BOTTOM,
+      margin: const EdgeInsets.all(16),
+      duration: const Duration(seconds: 4),
+    );
   }
 
   Future<void> exportToCsv() async {
@@ -328,7 +487,7 @@ class SettingsController extends GetxController {
         final lookup = tx.companyName ?? tx.title;
         var logo = await _customCompanies.logoFor(lookup);
         logo ??= LogoResolver.getLocalAssetLogo(lookup);
-        logo ??= await LogoResolver.resolveAndCacheLogo(lookup);
+        logo ??= await LogoResolver.resolveStoredLogo(lookup);
         prepared.add(tx.copyWith(logoLocalPath: logo));
       }
       final result = await _repository.importCsvRows(prepared);
@@ -376,6 +535,8 @@ class SettingsController extends GetxController {
 
   Future<void> resetAllData() async {
     await _repository.clearAll();
+    budgets.clear();
+    await _settingsBox.delete('category_budgets');
     if (Get.isRegistered<SubscriptionController>()) {
       await Get.find<SubscriptionController>().clearAll();
     }

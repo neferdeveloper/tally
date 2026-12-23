@@ -4,6 +4,7 @@ import 'package:gelir_gider_takip/data/models/subscription.dart';
 import 'package:gelir_gider_takip/data/models/transaction.dart';
 import 'package:gelir_gider_takip/data/repositories/subscription_repository.dart';
 import 'package:gelir_gider_takip/data/repositories/transaction_repository.dart';
+import 'package:gelir_gider_takip/features/subscriptions/controllers/subscription_controller.dart';
 import 'package:gelir_gider_takip/features/subscriptions/services/subscription_service.dart';
 import 'package:hive/hive.dart';
 
@@ -41,19 +42,25 @@ void main() {
   });
 
   group('Subscription Auto-Processing Engine Tests', () {
-    Subscription makeSubscription({int day = 31, DateTime? paid}) =>
+    Subscription makeSubscription({
+      int day = 31,
+      DateTime? paid,
+      DateTime? created,
+    }) =>
         Subscription(
           id: 'regression',
           name: 'Netflix',
           amount: 100,
           billingDay: day,
           categoryId: 'eglence',
-          createdDate: DateTime(2026, 1, 1),
+          createdDate: created ?? DateTime(2026, 1, 1),
           lastProcessedDate: paid,
         );
 
     test('eşzamanlı vade kontrolleri tek gider üretir', () async {
-      await subRepo.add(makeSubscription(day: 1));
+      await subRepo.add(
+        makeSubscription(day: 1, created: DateTime(2026, 9, 1)),
+      );
       final service = SubscriptionService(subRepo: subRepo, txRepo: txRepo);
       await Future.wait(
         List.generate(
@@ -71,7 +78,9 @@ void main() {
     });
 
     test('işlenme tarihi yazılamayan gider yeniden oluşturulmaz', () async {
-      await subRepo.add(makeSubscription(day: 1));
+      await subRepo.add(
+        makeSubscription(day: 1, created: DateTime(2026, 9, 1)),
+      );
       final id = 'subscription:regression:2026-9';
       await txRepo.add(
         Transaction(
@@ -97,7 +106,7 @@ void main() {
     });
 
     test('31 gün vadeli abonelik Şubat sonunda işlenir', () async {
-      await subRepo.add(makeSubscription());
+      await subRepo.add(makeSubscription(created: DateTime(2026, 2, 1)));
       final generated = await SubscriptionService(
         subRepo: subRepo,
         txRepo: txRepo,
@@ -140,7 +149,7 @@ void main() {
         amount: 149.99,
         billingDay: 4, // 4th of month
         categoryId: 'eglence',
-        createdDate: DateTime(2026, 8, 1),
+        createdDate: DateTime(2026, 9, 1),
       );
       await subRepo.add(sub);
 
@@ -199,7 +208,7 @@ void main() {
           amount: 79.99,
           billingDay: 20, // Ayın 20'si
           categoryId: 'eglence',
-          createdDate: DateTime(2026, 8, 1),
+          createdDate: DateTime(2026, 9, 1),
         );
         await subRepo.add(sub);
 
@@ -287,7 +296,7 @@ void main() {
           amount: 45000,
           billingDay: 1,
           categoryId: 'maas',
-          createdDate: DateTime(2026, 1, 1),
+          createdDate: DateTime(2026, 9, 1),
           type: TransactionType.income,
         ),
       );
@@ -298,7 +307,7 @@ void main() {
           amount: 12000,
           billingDay: 5,
           categoryId: 'kira_geliri',
-          createdDate: DateTime(2026, 1, 1),
+          createdDate: DateTime(2026, 9, 1),
           type: TransactionType.income,
         ),
       );
@@ -315,6 +324,50 @@ void main() {
         everyElement(contains('Düzenli Gelir')),
       );
       expect(txRepo.getAll().where((tx) => tx.isIncome), hasLength(2));
+    });
+
+    Future<List<Transaction>> process(DateTime now) => SubscriptionService(
+      subRepo: subRepo,
+      txRepo: txRepo,
+    ).checkAndProcessSubscriptions(referenceDate: now);
+
+    test('uygulama açılmayan aylar da sırayla eklenir', () async {
+      await subRepo.add(
+        makeSubscription(day: 5, paid: DateTime(2026, 6, 5)),
+      );
+      final generated = await process(DateTime(2026, 9, 4));
+      expect(generated.map((t) => t.date), [
+        DateTime(2026, 7, 5),
+        DateTime(2026, 8, 5),
+      ]);
+      expect(await process(DateTime(2026, 9, 4)), isEmpty);
+    });
+
+    test('taksit son taksitte durur', () async {
+      await subRepo.add(
+        makeSubscription(day: 1, created: DateTime(2026, 1, 1)).copyWith(
+          installmentCount: 6,
+          installmentsPaid: 4,
+        ),
+      );
+      final generated = await process(DateTime(2026, 9, 4));
+      expect(generated.map((t) => t.title), [
+        'Netflix (Taksit 5/6)',
+        'Netflix (Taksit 6/6)',
+      ]);
+      final saved = subRepo.getById('regression')!;
+      expect(saved.installmentsPaid, 6);
+      expect(saved.isActive, isFalse);
+    });
+
+    test('devam ettirilen ödemede duraklatılan aylar eklenmez', () async {
+      final resumed = SubscriptionController.skipPausedMonths(
+        makeSubscription(day: 1, paid: DateTime(2026, 3, 1)),
+        now: DateTime(2026, 9, 4),
+      );
+      await subRepo.add(resumed);
+      final generated = await process(DateTime(2026, 9, 4));
+      expect(generated.single.date, DateTime(2026, 9, 1));
     });
 
     test('gelir ve gider toplamları ayrı hesaplanır', () async {

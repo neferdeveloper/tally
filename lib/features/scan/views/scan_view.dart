@@ -1136,7 +1136,7 @@ class _ScanViewState extends State<ScanView> with WidgetsBindingObserver {
         companyName.isNotEmpty) {
       try {
         logoPath = await Get.find<LogoRepository>()
-            .getOrDownloadLogo(companyName)
+            .findLogo(companyName)
             .timeout(const Duration(seconds: 3));
       } catch (_) {
         // Logo alınamadığında harcama yine kaydedilebilir.

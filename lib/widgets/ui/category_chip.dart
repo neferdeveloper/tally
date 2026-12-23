@@ -89,36 +89,3 @@ class CategoryChip extends StatelessWidget {
     );
   }
 }
-
-/// Renkli ikon kutusu: işlem listesinde ve kalem listelerinde ortak.
-class CategoryGlyph extends StatelessWidget {
-  const CategoryGlyph({
-    super.key,
-    required this.color,
-    required this.icon,
-    this.size = 40,
-    this.iconSize,
-  });
-
-  final Color color;
-  final IconData icon;
-  final double size;
-  final double? iconSize;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(
-          color.withValues(alpha: isDark ? 0.22 : 0.13),
-          isDark ? AppColors.darkSurface : AppColors.lightSurface,
-        ),
-        borderRadius: BorderRadius.circular(size * 0.32),
-      ),
-      child: Icon(icon, size: iconSize ?? size * 0.46, color: color),
-    );
-  }
-}

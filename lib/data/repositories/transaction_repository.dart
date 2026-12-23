@@ -122,16 +122,8 @@ class TransactionRepository {
     await _safeBox.clear();
   }
 
-  double getTotalIncome(DateTime start, DateTime end) {
-    return _total(start, end, TransactionType.income);
-  }
-
   double getTotalExpense(DateTime start, DateTime end) {
     return _total(start, end, TransactionType.expense);
-  }
-
-  double getBalance(DateTime start, DateTime end) {
-    return _total(start, end, null);
   }
 
   double _total(DateTime start, DateTime end, TransactionType? type) {

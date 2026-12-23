@@ -54,6 +54,12 @@ class _AddEditSubscriptionSheetState extends State<AddEditSubscriptionSheet> {
   late String _selectedCategoryId;
   late int _billingDay;
   late TransactionType _type;
+  late bool _isInstallment;
+  late final TextEditingController _countController;
+  late final TextEditingController _nextController;
+  bool _showAllPresets = false;
+
+  static const int _collapsedPresetCount = 8;
 
   List<SubscriptionPreset> _matchingPresets = [];
   List<CompanyPreset> _matchingCompanies = [];
@@ -75,6 +81,14 @@ class _AddEditSubscriptionSheetState extends State<AddEditSubscriptionSheet> {
             : CategoryConstants.expenseCategories.first.id);
     _billingDay = init?.billingDay ?? DateTime.now().day;
 
+    _isInstallment = init?.isInstallment ?? false;
+    _countController = TextEditingController(
+      text: init?.installmentCount?.toString() ?? '',
+    );
+    _nextController = TextEditingController(
+      text: init?.isInstallment == true ? '${init!.installmentsPaid + 1}' : '1',
+    );
+
     // Seçili güne yatay listede doğrudan kaydır
     final initialOffset = ((_billingDay - 1) * 52.0 - 40.0).clamp(0.0, 31 * 52.0);
     _dayScrollController = ScrollController(initialScrollOffset: initialOffset);
@@ -87,6 +101,8 @@ class _AddEditSubscriptionSheetState extends State<AddEditSubscriptionSheet> {
     _nameController.removeListener(_onNameChanged);
     _nameController.dispose();
     _amountController.dispose();
+    _countController.dispose();
+    _nextController.dispose();
     _nameFocusNode.dispose();
     _dayScrollController.dispose();
     super.dispose();
@@ -152,9 +168,6 @@ class _AddEditSubscriptionSheetState extends State<AddEditSubscriptionSheet> {
 
     setState(() {
       _nameController.text = preset.name;
-      _amountController.text = preset.defaultAmount > 0
-          ? CurrencyFormatter.formatWithoutSymbol(preset.defaultAmount)
-          : '';
       _selectedCompanyName = preset.companyName ?? preset.name;
       _selectedCategoryId = preset.defaultCategoryId;
       _matchingPresets = [];
@@ -210,6 +223,33 @@ class _AddEditSubscriptionSheetState extends State<AddEditSubscriptionSheet> {
       return;
     }
 
+    final installment = _isInstallment && _type == TransactionType.expense;
+    final count = int.tryParse(_countController.text);
+    final next = int.tryParse(_nextController.text);
+    if (installment &&
+        (count == null ||
+            count < 2 ||
+            count > 120 ||
+            next == null ||
+            next < 1 ||
+            next > count + 1)) {
+      Get.snackbar(
+        'Taksit bilgisi eksik',
+        'Toplam taksit 2 ile 120 arasında olmalı; sıradaki taksit toplamı geçemez.',
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: const Color(0xFFFF3B30).withValues(alpha: 0.95),
+        colorText: Colors.white,
+        icon: const Icon(CupertinoIcons.exclamationmark_triangle_fill, color: Colors.white),
+        margin: const EdgeInsets.all(12),
+        borderRadius: 12,
+        duration: const Duration(seconds: 3),
+      );
+      return;
+    }
+    final paid = installment ? next! - 1 : 0;
+    final finished = installment && paid >= count!;
+    final wasCompleted = widget.initialSubscription?.isCompleted ?? false;
+
     // İsme göre eşleşen hazır şablon varsa şirket adını otomatik ilişkilendir
     final matchedPreset = SubscriptionPreset.presets.firstWhereOrNull(
       (p) =>
@@ -227,13 +267,36 @@ class _AddEditSubscriptionSheetState extends State<AddEditSubscriptionSheet> {
       billingDay: _billingDay,
       categoryId: _selectedCategoryId,
       companyName: finalCompanyName,
-      isActive: widget.initialSubscription?.isActive ?? true,
+      isActive: !finished &&
+          (wasCompleted || (widget.initialSubscription?.isActive ?? true)),
+      installmentCount: installment ? count : null,
+      installmentsPaid: paid,
       lastProcessedDate: widget.initialSubscription?.lastProcessedDate,
       createdDate: widget.initialSubscription?.createdDate ?? DateTime.now(),
       type: _type,
     );
 
     Navigator.of(context).pop(sub);
+  }
+
+  Widget _numberField(
+    TextEditingController controller,
+    String label,
+    Color color,
+  ) {
+    return TextField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(3),
+      ],
+      style: AppTypography.body(color: color),
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+      ),
+    );
   }
 
   @override
@@ -339,15 +402,16 @@ class _AddEditSubscriptionSheetState extends State<AddEditSubscriptionSheet> {
                       style: AppTypography.caption(color: secondaryColor).copyWith(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 8),
-                    SizedBox(
-                      height: 38,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        physics: const BouncingScrollPhysics(),
-                        itemCount: SubscriptionPreset.forType(_type).length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 8),
-                        itemBuilder: (context, index) {
-                          final preset = SubscriptionPreset.forType(_type)[index];
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        for (final preset in SubscriptionPreset.forType(_type).take(
+                          _showAllPresets
+                              ? SubscriptionPreset.forType(_type).length
+                              : _collapsedPresetCount,
+                        ))
+                          Builder(builder: (context) {
                           final isOther = preset.name == 'Diğer' || preset.name == 'Diğer Abonelik';
                           final isSelected = isOther
                               ? (_nameController.text.isEmpty &&
@@ -387,8 +451,26 @@ class _AddEditSubscriptionSheetState extends State<AddEditSubscriptionSheet> {
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             onPressed: () => _applyPreset(preset),
                           );
-                        },
-                      ),
+                          }),
+                        if (SubscriptionPreset.forType(_type).length >
+                            _collapsedPresetCount)
+                          TextButton.icon(
+                            onPressed: () => setState(
+                              () => _showAllPresets = !_showAllPresets,
+                            ),
+                            icon: Icon(
+                              _showAllPresets
+                                  ? CupertinoIcons.chevron_up
+                                  : CupertinoIcons.chevron_down,
+                              size: 14,
+                            ),
+                            label: Text(
+                              _showAllPresets
+                                  ? 'Daha az'
+                                  : 'Tümü (${SubscriptionPreset.forType(_type).length})',
+                            ),
+                          ),
+                      ],
                     ),
                     const SizedBox(height: 16),
                   ],
@@ -469,11 +551,6 @@ class _AddEditSubscriptionSheetState extends State<AddEditSubscriptionSheet> {
                                                 overflow: TextOverflow.ellipsis,
                                               ),
                                             ),
-                                            if (p.defaultAmount > 0)
-                                              Text(
-                                                CurrencyFormatter.format(p.defaultAmount),
-                                                style: AppTypography.caption(color: accentColor).copyWith(fontWeight: FontWeight.w700),
-                                              ),
                                           ],
                                         ),
                                       ),
@@ -522,7 +599,7 @@ class _AddEditSubscriptionSheetState extends State<AddEditSubscriptionSheet> {
                           decoration: InputDecoration(
                             labelText: _type == TransactionType.income
                                 ? 'Aylık Gelir Tutarı'
-                                : 'Aylık Tutar',
+                                : (_isInstallment ? 'Aylık Taksit Tutarı' : 'Aylık Tutar'),
                             labelStyle: AppTypography.subhead(color: secondaryColor),
                             hintText: '0,00',
                             hintStyle: AppTypography.body(color: secondaryColor.withValues(alpha: 0.4)),
@@ -554,6 +631,39 @@ class _AddEditSubscriptionSheetState extends State<AddEditSubscriptionSheet> {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 12),
+
+                  if (_type == TransactionType.expense) ...[
+                    Material(
+                      type: MaterialType.transparency,
+                      child: SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        'Taksitli ödeme',
+                        style: AppTypography.body(color: primaryColor),
+                      ),
+                      subtitle: Text(
+                        'Son taksitten sonra kendiliğinden durur',
+                        style: AppTypography.caption(color: secondaryColor),
+                      ),
+                      value: _isInstallment,
+                      activeTrackColor: accentColor,
+                      onChanged: (value) => setState(() => _isInstallment = value),
+                    ),
+                    ),
+                    if (_isInstallment)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _numberField(_countController, 'Toplam taksit', primaryColor),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _numberField(_nextController, 'Sıradaki taksit', primaryColor),
+                          ),
+                        ],
+                      ),
+                  ],
                   const SizedBox(height: 20),
 
                   // Ödeme Günü Başlığı & Rozeti

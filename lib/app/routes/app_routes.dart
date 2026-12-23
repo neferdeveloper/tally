@@ -6,4 +6,6 @@ abstract final class AppRoutes {
   static const detailedChart = '/detailed-chart';
   static const subscriptions = '/subscriptions';
   static const companies = '/companies';
+  static const budgets = '/budgets';
+  static const wrapped = '/wrapped';
 }

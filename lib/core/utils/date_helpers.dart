@@ -38,10 +38,6 @@ abstract final class DateHelpers {
     return DateFormat('d MMM', 'tr_TR').format(date);
   }
 
-  static String formatTime(DateTime date) {
-    return DateFormat('HH:mm').format(date);
-  }
-
   static String formatDayHeader(DateTime date) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);

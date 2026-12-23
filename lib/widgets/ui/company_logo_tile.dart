@@ -30,12 +30,6 @@ abstract final class LogoInk {
     return logoInkData[assetPath];
   }
 
-  /// Logonun içerik parlaklığı (0 = siyah, 1 = beyaz). Bilinmiyorsa null.
-  static double? luminanceOf({String? assetPath, String? name}) {
-    final path = assetPath ?? (name == null ? null : LogoResolver.getLocalAssetLogo(name));
-    return dataFor(path)?.luminance;
-  }
-
   /// Arka planla kontrast yetersiz mi? (şeffaf zeminde okunmuyor)
   static bool needsPlate({required double? luminance, required bool isDark}) {
     if (luminance == null) return false;
@@ -79,10 +73,7 @@ class BrandLogoImage extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final path = _effectivePath();
     final data = LogoInk.dataFor(path);
-    final plate = LogoInk.needsPlate(
-      luminance: data?.luminance,
-      isDark: isDark,
-    );
+    final plate = LogoInk.needsPlate(luminance: data?.luminance, isDark: isDark);
     final inner = size * (1 - paddingFactor * 2);
 
     final image = _image(path, data);

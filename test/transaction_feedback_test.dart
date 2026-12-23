@@ -41,7 +41,7 @@ class _SlowLogo extends LogoRepository {
   final pending = Completer<String?>();
 
   @override
-  Future<String?> getOrDownloadLogo(String? companyName) => pending.future;
+  Future<String?> findLogo(String? companyName) => pending.future;
 }
 
 Future<_Transactions> _openForm(

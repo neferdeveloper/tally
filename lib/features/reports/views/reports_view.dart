@@ -7,6 +7,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../widgets/surface_card.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/utils/date_helpers.dart';
 import '../widgets/report_category_transactions.dart';
 import '../../dashboard/widgets/period_segmented_control.dart';
 import '../../settings/controllers/settings_controller.dart';
@@ -17,6 +18,7 @@ import '../widgets/income_expense_bar_chart.dart';
 import '../widgets/summary_cards.dart';
 
 import '../widgets/trend_line_chart.dart';
+import '../../wrapped/widgets/wrapped_entry_card.dart';
 
 class ReportsView extends StatelessWidget {
   const ReportsView({super.key});
@@ -89,6 +91,19 @@ class ReportsView extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
+
+            // Yıl görünümünde o yılın hikâye biçimli özeti
+            Obx(() {
+              final show =
+                  controller.selectedPeriod.value == PeriodType.yearly &&
+                  controller.periodTransactions.isNotEmpty &&
+                  controller.anchorDate.value.year <= DateTime.now().year;
+              if (!show) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: WrappedEntryCard(year: controller.anchorDate.value.year),
+              );
+            }),
 
             // Kullanıcının Talebi: Dönem Özeti (Şu aylık şu gelir, şu gider, net bakiye)
             Obx(() {

@@ -67,10 +67,10 @@ void main() {
       expect(LogoResolver.getInitials('İş Bankası'), 'İB');
     });
 
-    test('remote brand logo URLs are disabled by default', () {
-      expect(LogoResolver.findLogoUrl('Migros'), isNull);
-      expect(LogoResolver.findLogoUrl('Garanti BBVA'), isNull);
-      expect(LogoResolver.findLogoUrl('Netflix'), isNull);
+    test('no third-party brand logo is bundled', () {
+      expect(LogoResolver.getLocalAssetLogo('Migros'), isNull);
+      expect(LogoResolver.getLocalAssetLogo('Garanti BBVA'), isNull);
+      expect(LogoResolver.getLocalAssetLogo('Netflix'), isNull);
     });
   });
 

@@ -13,7 +13,7 @@ Future<String?> optionalCompanyLogo(
 ) async {
   try {
     return await logos
-        .getOrDownloadLogo(company)
+        .findLogo(company)
         .timeout(const Duration(seconds: 2), onTimeout: () => null);
   } on Exception {
     return null;

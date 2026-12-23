@@ -288,6 +288,80 @@ abstract final class CompanyPresets {
       searchTerms: ['enpara', 'enpara.com'],
       isFinancial: true,
     ),
+
+    // Yeni dijital servisler ve yemek siparişi
+    CompanyPreset(
+      name: 'Disney+',
+      logoAsset: null,
+      defaultCategoryId: 'eglence',
+      searchTerms: ['disney', 'disney plus'],
+    ),
+    CompanyPreset(
+      name: 'HBO Max',
+      logoAsset: null,
+      defaultCategoryId: 'eglence',
+      searchTerms: ['hbo', 'hbo max', 'blutv'],
+    ),
+    CompanyPreset(
+      name: 'GAİN',
+      logoAsset: null,
+      defaultCategoryId: 'eglence',
+      searchTerms: ['gain'],
+    ),
+    CompanyPreset(
+      name: 'TOD',
+      logoAsset: null,
+      defaultCategoryId: 'eglence',
+      searchTerms: ['tod tv', 'bein connect'],
+    ),
+    CompanyPreset(
+      name: 'Exxen',
+      logoAsset: null,
+      defaultCategoryId: 'eglence',
+      searchTerms: ['exxen'],
+    ),
+    CompanyPreset(
+      name: 'ChatGPT',
+      logoAsset: null,
+      defaultCategoryId: 'teknoloji',
+      searchTerms: ['chatgpt', 'openai'],
+    ),
+    CompanyPreset(
+      name: 'Claude',
+      logoAsset: null,
+      defaultCategoryId: 'teknoloji',
+      searchTerms: ['claude', 'anthropic'],
+    ),
+    CompanyPreset(
+      name: 'Steam',
+      logoAsset: null,
+      defaultCategoryId: 'eglence',
+      searchTerms: ['steam'],
+    ),
+    CompanyPreset(
+      name: 'PlayStation',
+      logoAsset: null,
+      defaultCategoryId: 'eglence',
+      searchTerms: ['playstation', 'ps plus'],
+    ),
+    CompanyPreset(
+      name: 'Trendyol Go',
+      logoAsset: null,
+      defaultCategoryId: 'yemek',
+      searchTerms: ['trendyol go', 'tgo yemek'],
+    ),
+    CompanyPreset(
+      name: 'Tıkla Gelsin',
+      logoAsset: null,
+      defaultCategoryId: 'yemek',
+      searchTerms: ['tikla gelsin', 'tıkla gelsin'],
+    ),
+    CompanyPreset(
+      name: 'Domino\'s',
+      logoAsset: null,
+      defaultCategoryId: 'yemek',
+      searchTerms: ['dominos', 'domino s'],
+    ),
   ];
 
   /// Popüler hızlı seçim şirketleri (Örn: ŞOK, BİM, A101, Migros vb.)

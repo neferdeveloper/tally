@@ -122,9 +122,12 @@ class _SubscriptionsViewState extends State<SubscriptionsView> {
                         ),
                       ),
                     ),
-                    title: Text(
-                      'Düzenli Gelir & Ödemeler',
-                      style: AppTypography.title2(color: primary),
+                    title: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Düzenli Gelir & Ödemeler',
+                        style: AppTypography.title2(color: primary),
+                      ),
                     ),
                     actions: [
                       Padding(
@@ -543,7 +546,7 @@ class _RecurringCard extends StatelessWidget {
                             decoration:
                                 sub.isActive ? null : TextDecoration.lineThrough,
                           ),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -568,8 +571,19 @@ class _RecurringCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 4),
+                  if (sub.isInstallment) ...[
+                    Text(
+                      sub.isCompleted
+                          ? 'Taksit tamamlandı (${sub.installmentCount}/${sub.installmentCount})'
+                          : 'Taksit ${sub.installmentsPaid}/${sub.installmentCount} ödendi',
+                      style: AppTypography.caption(color: secondary),
+                    ),
+                    const SizedBox(height: 2),
+                  ],
                   Text(
-                    !sub.isActive
+                    sub.isCompleted
+                        ? 'Yeni kayıt oluşmayacak'
+                        : !sub.isActive
                         ? 'Her ayın ${sub.billingDay}. günü • Duraklatıldı'
                         : 'Her ayın ${sub.billingDay}. günü • $dayLabel '
                             '${daysUntil == 0 ? 'bugün' : '$daysUntil gün sonra'}',
@@ -580,7 +594,7 @@ class _RecurringCard extends StatelessWidget {
                           ? FontWeight.w700
                           : FontWeight.normal,
                     ),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
