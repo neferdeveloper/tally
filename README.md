@@ -1,11 +1,20 @@
 # Tally
 
+![Tally: özet ve bütçe ekranları](docs/kapak.webp)
+
 Tally, kişisel gelir-gider takip uygulamasıdır. Flutter + GetX + Hive ile tamamen çevrimdışı çalışır;
 fiş/fatura taraması cihaz üzerinde ML Kit OCR ile yapılır.
 
 ```
 Flutter 3.44+ · Dart 3.12 · GetX 4.6 · Hive 2.2 · ML Kit Text Recognition
 ```
+
+## Ekranlar
+
+<p>
+  <img src="docs/ekran-1.webp" width="260" alt="Tally: özet ve bütçe ekranları 1" />
+  <img src="docs/ekran-2.webp" width="260" alt="Tally: özet ve bütçe ekranları 2" />
+</p>
 
 ## Özellikler
 
