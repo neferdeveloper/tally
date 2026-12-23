@@ -19,7 +19,9 @@ Flutter 3.44+ · Dart 3.12 · GetX 4.6 · Hive 2.2 · ML Kit Text Recognition
 ## Özellikler
 
 - Gelir/gider işlemleri, kategoriler, özel şirketler ve bütçe özeti.
-- Grafiklerle aylık raporlar (`fl_chart`) ve paylaşılabilir yıl özeti.
+- Grafiklerle aylık raporlar (`fl_chart`).
+- **Yıl özeti:** hikâye biçiminde animasyonlu kartlar; tahmin oyunu, kategori sıralaması, işletme
+  podyumu, gün gün harcama haritası. Her kart görsel olarak paylaşılabilir, tutarlar gizlenebilir.
 - **Bütçe limitleri:** gider kategorisi başına aylık harcama sınırı.
 - **Taksitli ödemeler:** son taksitten sonra kendiliğinden durur.
 - **Ödeme hatırlatması:** ödeme gününden bir gün önce yerel bildirim (isteğe bağlı).

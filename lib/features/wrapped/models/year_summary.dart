@@ -38,6 +38,8 @@ class YearSummary {
     required this.trackedDays,
     required this.receipts,
     required this.recurring,
+    required this.daily,
+    required this.longestNoSpendStreak,
     this.mostVisited,
     this.biggest,
     this.peakMonth,
@@ -82,6 +84,12 @@ class YearSummary {
   final int noSpendDays;
   final int trackedDays;
   final int receipts;
+
+  /// Gün (UTC gece yarısı) başına harcama toplamı.
+  final Map<DateTime, double> daily;
+
+  /// Art arda harcama kaydı olmayan en uzun gün sayısı.
+  final int longestNoSpendStreak;
 
   /// Düzenli ödemelerden (abonelik, taksit) gelen harcama.
   final double recurring;
@@ -129,7 +137,7 @@ class YearSummary {
     var recurring = 0.0;
     final months = List<double>.filled(12, 0);
     final weekdays = List<int>.filled(8, 0);
-    final spendDays = <DateTime>{};
+    final daily = <DateTime, double>{};
     final categories = <String, _Bucket>{};
     final places = <String, _Bucket>{};
     Transaction? biggest;
@@ -142,7 +150,7 @@ class YearSummary {
       expense += t.amount;
       months[t.date.month - 1] += t.amount;
       weekdays[t.date.weekday]++;
-      spendDays.add(day(t.date));
+      daily.update(day(t.date), (v) => v + t.amount, ifAbsent: () => t.amount);
       if (t.id.startsWith('subscription:')) recurring += t.amount;
       if (biggest == null || t.amount > biggest.amount) biggest = t;
       categories.putIfAbsent(t.categoryId, () => _Bucket(t.categoryId)).add(t);
@@ -180,6 +188,14 @@ class YearSummary {
     final trackedDays = inYear.isEmpty
         ? 0
         : day(end).difference(day(start)).inDays + 1;
+
+    var streak = 0;
+    var longestStreak = 0;
+    for (var i = 0; i < trackedDays; i++) {
+      final date = day(start).add(Duration(days: i));
+      streak = daily.containsKey(date) ? 0 : streak + 1;
+      longestStreak = math.max(longestStreak, streak);
+    }
 
     int? peakMonth;
     int? calmMonth;
@@ -241,10 +257,15 @@ class YearSummary {
       peakMonth: peakMonth,
       calmMonth: calmMonth,
       busiestWeekday: busiestWeekday,
-      noSpendDays: math.max(0, trackedDays - spendDays.length),
+      noSpendDays: math.max(0, trackedDays - daily.length),
       trackedDays: trackedDays,
-      receipts: inYear.where((t) => t.receiptLocalPath != null).length,
+      // Taranan her kayıt OCR metni taşır; görsel saklamak isteğe bağlıdır.
+      receipts: inYear
+          .where((t) => t.rawOcrText != null || t.receiptLocalPath != null)
+          .length,
       recurring: recurring,
+      daily: daily,
+      longestNoSpendStreak: longestStreak,
       previousExpense: previousExpense,
     );
   }

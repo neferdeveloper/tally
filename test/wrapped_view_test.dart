@@ -81,33 +81,54 @@ void main() {
       }
     }
 
-    double page() =>
-        tester.widget<PageView>(find.byType(PageView)).controller!.page!;
+    // İlerleme çubuğunun "Kart N / M" etiketinden açık kartın sırası.
+    int card() {
+      final progress = tester.widget<Semantics>(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Semantics &&
+              (w.properties.label?.startsWith('Kart ') ?? false),
+        ),
+      );
+      return int.parse(progress.properties.label!.split(' ')[1]);
+    }
 
     await tester.pumpWidget(
       const GetMaterialApp(home: WrappedView(year: 2025)),
     );
     await run(8000);
-    expect(page(), 1, reason: '7 saniyede kendiliğinden ilerler');
+    expect(card(), 2, reason: '7 saniyede kendiliğinden ilerler');
 
     final hold = await tester.startGesture(const Offset(200, 400));
     await run(15000);
-    expect(page(), 1, reason: 'basılı tutarken durur');
+    expect(card(), 2, reason: 'basılı tutarken durur');
     await hold.up();
 
     await tester.tapAt(const Offset(20, 400));
     await run(600);
-    expect(page(), 0, reason: 'sol kenar geri döner');
+    expect(card(), 1, reason: 'sol kenar geri döner');
 
-    for (var i = 0; i < 12 && find.text('Paylaş').evaluate().isEmpty; i++) {
-      await tester.tapAt(const Offset(300, 400));
-      await run(1500);
-    }
-    await tester.tap(find.text('Tutarı gizle'));
-    await run(300);
-    expect(find.textContaining('₺'), findsNothing);
+    await tester.fling(
+      find.byType(RepaintBoundary).last,
+      const Offset(-200, 0),
+      900,
+    );
+    await run(600);
+    await tester.tapAt(const Offset(330, 180));
+    await run(10000);
+    expect(card(), 3, reason: 'tahmin kartı yanıt bekler');
+    await tester.tap(find.text('Market'));
+    await run(800);
+    expect(find.text('Bildin! Kendini iyi tanıyorsun.'), findsOneWidget);
+    await run(3500);
+    expect(card(), 4, reason: 'yanıttan sonra unvana geçer');
 
-    await tester.tap(find.text('Paylaş'));
+    await tester.tap(find.byTooltip('Tutarları gizle'));
+    await run(1500);
+    expect(find.textContaining('₺ •••'), findsOneWidget);
+    expect(find.textContaining('250'), findsNothing);
+
+    await tester.tap(find.byTooltip('Bu kartı paylaş'));
     // PNG üretimi ve dosya yazımı gerçek zaman ister.
     for (var i = 0; i < 40 && shared.isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 100));
@@ -117,6 +138,18 @@ void main() {
     }
     expect(shared, hasLength(1));
     expect(File(shared.single).lengthSync(), greaterThan(5000));
+
+    for (
+      var i = 0;
+      i < 12 && find.text('Baştan izle').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.tapAt(const Offset(330, 400));
+      await run(1600);
+    }
+    await tester.tap(find.text('Baştan izle'));
+    await run(600);
+    expect(card(), 1);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox());

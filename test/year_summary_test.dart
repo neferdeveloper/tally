@@ -12,6 +12,7 @@ Transaction tx(
   String? id,
   TransactionType type = TransactionType.expense,
   String? receipt,
+  String? ocr,
 }) => Transaction(
   id: id ?? 't${_next++}',
   amount: amount,
@@ -21,6 +22,7 @@ Transaction tx(
   date: date,
   type: type,
   receiptLocalPath: receipt,
+  rawOcrText: ocr,
 );
 
 void main() {
@@ -59,6 +61,9 @@ void main() {
     expect(s.busiestWeekday, DateTime.thursday); // 1 ve 8 Ekim
     expect(s.trackedDays, 84);
     expect(s.noSpendDays, 80);
+    expect(s.daily.length, 4);
+    expect(s.daily[DateTime.utc(2026, 11, 3)], 900);
+    expect(s.longestNoSpendStreak, 49); // 4 Kasım – 22 Aralık
     expect(s.receipts, 1);
     expect(s.recurring, 40);
   });
@@ -98,5 +103,19 @@ void main() {
     expect(done.trackedDays, 306);
     expect(done.calmMonth, isNull);
     expect(YearSummary.from(const [], year: 2026, now: now).isEmpty, isTrue);
+  });
+
+  test('görseli saklanmayan taramalar da fiş sayılır', () {
+    final s = YearSummary.from(
+      [
+        tx(10, DateTime(2026, 3, 1), ocr: 'TOPLAM 10,00'),
+        tx(20, DateTime(2026, 3, 2), ocr: 'TOPLAM 20,00', receipt: 'a.jpg'),
+        tx(30, DateTime(2026, 3, 3), receipt: 'b.jpg'),
+        tx(40, DateTime(2026, 3, 4)), // elle girilen
+      ],
+      year: 2026,
+      now: now,
+    );
+    expect(s.receipts, 3);
   });
 }

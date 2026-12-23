@@ -473,7 +473,7 @@ class SettingsView extends StatelessWidget {
                     ListTile(
                       leading: Icon(CupertinoIcons.info_circle, color: secondaryColor),
                       title: Text('Sürüm', style: AppTypography.body(color: primaryColor)),
-                      trailing: Text('v1.4.0', style: AppTypography.body(color: secondaryColor)),
+                      trailing: Text('v1.5.0', style: AppTypography.body(color: secondaryColor)),
                     ),
                   ],
                 ),
