@@ -3,9 +3,16 @@ import '../../data/models/transaction.dart';
 /// Uygulamanın kendi CSV biçimi. Dışa aktarılan dosya geri içe aktarılabilir.
 abstract final class CsvExchange {
   static const header = 'ID,Tur,Baslik,Tutar,Kategori,Tarih,Sirket,Not';
+  // The additional versioned column makes escaping reversible for Tally.
+  // Legacy and third-party CSVs are not unescaped.
+  static const _textEncoding = 'TallyMetinV1';
+  static final _formulaPrefix = RegExp(
+    r'^[\s\u0000-\u001f\u007f\u200b-\u200f\ufeff]*[=+\-@＝＋－＠]',
+  );
+  static final _controlPrefix = RegExp(r'^[\t\r\n]');
 
   static String export(List<Transaction> transactions) {
-    final buffer = StringBuffer()..writeln(header);
+    final buffer = StringBuffer()..writeln('$header,$_textEncoding');
     for (final tx in transactions) {
       buffer.writeln(
         [
@@ -17,6 +24,7 @@ abstract final class CsvExchange {
           tx.date.toIso8601String(),
           _cell(tx.companyName ?? ''),
           _cell(tx.note ?? ''),
+          '1',
         ].join(','),
       );
     }
@@ -25,10 +33,7 @@ abstract final class CsvExchange {
 
   /// Geçerli satırları döndürür. Boş veya tanınmayan dosyada boş liste.
   static List<Transaction> parse(String raw) {
-    final text = raw
-        .replaceFirst('\uFEFF', '')
-        .replaceAll('\r\n', '\n')
-        .replaceAll('\r', '\n');
+    final text = raw.replaceFirst('\uFEFF', '');
     final rows = _readRows(text);
     if (rows.isEmpty) return const [];
 
@@ -38,6 +43,7 @@ abstract final class CsvExchange {
         headerCells.contains('baslik') ||
         headerCells.contains('id');
     final start = hasHeader ? 1 : 0;
+    final encodedCol = headerCells.indexOf(_textEncoding.toLowerCase());
 
     int col(String name, int fallback) {
       final i = headerCells.indexOf(name);
@@ -57,9 +63,24 @@ abstract final class CsvExchange {
     for (var i = start; i < rows.length; i++) {
       final cells = rows[i];
       if (cells.length <= amountCol) continue;
+      final encoded = encodedCol >= 0 && _at(cells, encodedCol) == '1';
+      String textAt(int index) {
+        if (index < 0 || index >= cells.length) return '';
+        final value = cells[index];
+        if (!encoded) return value.trim();
+        if (value.startsWith("'") && _needsEscape(value.substring(1))) {
+          return value.substring(1);
+        }
+        return value;
+      }
 
       final amount = _parseAmount(cells[amountCol]);
-      if (amount == null || !amount.isFinite || amount <= 0) continue;
+      if (amount == null ||
+          !amount.isFinite ||
+          amount <= 0 ||
+          amount > 1000000000000) {
+        continue;
+      }
 
       final typeRaw = _at(cells, typeCol).toLowerCase();
       final isIncome =
@@ -67,13 +88,13 @@ abstract final class CsvExchange {
       final isExpense =
           typeRaw == 'gider' || typeRaw == 'expense' || typeRaw == '0';
       if (!isIncome && !isExpense) continue;
-      final title = _at(cells, titleCol);
-      if (title.isEmpty) continue;
+      final title = textAt(titleCol);
+      if (title.trim().isEmpty) continue;
 
-      final id = _at(cells, idCol);
-      final category = _at(cells, categoryCol);
-      final company = _at(cells, companyCol);
-      final note = _at(cells, noteCol);
+      final id = textAt(idCol);
+      final category = textAt(categoryCol);
+      final company = textAt(companyCol);
+      final note = textAt(noteCol);
       final date = DateTime.tryParse(_at(cells, dateCol));
       if (date == null) continue;
 
@@ -95,9 +116,17 @@ abstract final class CsvExchange {
     return result;
   }
 
+  static bool _needsEscape(String value) =>
+      value.startsWith("'") ||
+      _formulaPrefix.hasMatch(value) ||
+      _controlPrefix.hasMatch(value);
+
   static String _cell(String value) {
-    final escaped = value.replaceAll('"', '""');
-    if (escaped.contains(',') ||
+    final text = _needsEscape(value) ? "'$value" : value;
+    final escaped = text.replaceAll('"', '""');
+    if (_needsEscape(value) ||
+        escaped.contains(',') ||
+        escaped.contains(';') ||
         escaped.contains('"') ||
         escaped.contains('\n') ||
         escaped.contains('\r')) {
@@ -140,7 +169,8 @@ abstract final class CsvExchange {
       } else if (char == ',' && !quoted) {
         cells.add(current.toString());
         current.clear();
-      } else if (char == '\n' && !quoted) {
+      } else if ((char == '\n' || char == '\r') && !quoted) {
+        if (char == '\r' && i + 1 < text.length && text[i + 1] == '\n') i++;
         cells.add(current.toString());
         if (cells.any((cell) => cell.trim().isNotEmpty)) rows.add(cells);
         cells = <String>[];

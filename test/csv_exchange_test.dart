@@ -61,4 +61,54 @@ void main() {
         '2,Gider,,10,market,2026-01-01T00:00:00.000,,\n';
     expect(CsvExchange.parse(raw), isEmpty);
   });
+
+  test('spreadsheet formulas are inert and Tally text round-trips', () {
+    final values = [
+      '=1+1',
+      '+1',
+      '-1',
+      '@SUM(1)',
+      '  =1',
+      '\t=1',
+      '\n=1',
+      '\r=1',
+      '\u200b=1',
+      '＝1',
+      "'=1",
+      "'literal",
+      'plain',
+    ];
+    for (final value in values) {
+      final tx = Transaction(
+        id: 'test',
+        amount: 1,
+        title: value,
+        categoryId: 'market',
+        date: DateTime(2026, 1, 1),
+        type: TransactionType.expense,
+        companyName: value,
+        note: value,
+      );
+      final csv = CsvExchange.export([tx]);
+      if (value != 'plain') expect(csv, contains("'$value"));
+      final parsed = CsvExchange.parse(csv).single;
+      expect(parsed.title, value);
+      expect(parsed.companyName, value);
+      expect(parsed.note, value);
+    }
+  });
+
+  test('legacy CSV is not decoded as escaped Tally CSV', () {
+    const csv =
+        "ID,Tur,Baslik,Tutar,Kategori,Tarih,Sirket,Not\r\n"
+        "test,Gider,'=literal,10,market,2026-01-01,,\r\n";
+    expect(CsvExchange.parse(csv).single.title, "'=literal");
+  });
+
+  test('CSV amounts have a sensible upper bound', () {
+    const csv =
+        'ID,Tur,Baslik,Tutar,Kategori,Tarih,Sirket,Not\n'
+        'id,Gider,A,1000000000001,market,2026-01-01,,\n';
+    expect(CsvExchange.parse(csv), isEmpty);
+  });
 }

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -7,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+
 import '../widgets/logo_crop_sheet.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_theme.dart';
@@ -316,9 +316,63 @@ class SettingsController extends GetxController {
   SubscriptionRepository get _subscriptions =>
       Get.find<SubscriptionRepository>();
 
-  Future<void> exportBackup() async {
-    await _initialization;
+  bool _exporting = false;
+
+  Future<bool> _confirmPlaintextExport({required bool backup}) async {
+    final accepted = await Get.dialog<bool>(
+      AlertDialog(
+        title: const Text('Gizlilik uyarısı'),
+        content: Text(
+          backup
+              ? 'Bu yedek şifrelenmez. Gelir-gider kayıtlarınız, notlarınız ve '
+                    'saklanan fiş görselleriniz dosyanın içinde okunabilir. '
+                    'Yalnızca güvendiğiniz bir yerde saklayın veya paylaşın.'
+              : 'CSV dosyası şifrelenmez; finansal kayıt ve notlarınızı içerir. '
+                    'Yalnızca güvendiğiniz bir yerde saklayın veya paylaşın.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: const Text('Vazgeç'),
+          ),
+          TextButton(
+            onPressed: () => Get.back(result: true),
+            child: const Text('Dışa aktar'),
+          ),
+        ],
+      ),
+    );
+    return accepted == true;
+  }
+
+  Future<void> _shareTemporaryExport(
+    String filename,
+    String content,
+    String message,
+  ) async {
+    final cache = await getTemporaryDirectory();
+    final dir = await cache.createTemp('tally_export_');
     try {
+      final file = File('${dir.path}/$filename');
+      await file.writeAsString(content, flush: true);
+      await Share.shareXFiles([XFile(file.path)], text: message);
+    } finally {
+      // Delete only our unique source directory after the platform share
+      // completes; the recipient/platform owns any transferred copy.
+      try {
+        await dir.delete(recursive: true);
+      } on FileSystemException {
+        // The OS may separately evict files from the private cache.
+      }
+    }
+  }
+
+  Future<void> exportBackup() async {
+    if (_exporting) return;
+    _exporting = true;
+    try {
+      await _initialization;
+      if (!await _confirmPlaintextExport(backup: true)) return;
       final raw = await BackupCodec.encode(
         BackupData(
           transactions: _repository.getAll(),
@@ -330,13 +384,14 @@ class SettingsController extends GetxController {
           },
         ),
       );
-      final dir = await getTemporaryDirectory();
       final day = DateTime.now().toIso8601String().substring(0, 10);
-      final file = File('${dir.path}/tally_yedek_$day.json');
-      await file.writeAsString(raw);
-      await Share.shareXFiles([XFile(file.path)], text: 'Tally yedeği');
+      await _shareTemporaryExport('tally_yedek_$day.json', raw, 'Tally yedeği');
+    } on FormatException catch (error) {
+      _backupMessage('Yedek alınamadı', error.message);
     } catch (_) {
       _backupMessage('Yedek alınamadı', 'Boş depolama alanını kontrol et.');
+    } finally {
+      _exporting = false;
     }
   }
 
@@ -347,13 +402,14 @@ class SettingsController extends GetxController {
       type: FileType.custom,
       allowedExtensions: const ['json'],
       allowMultiple: false,
+      withData: false,
     );
     final path = picked?.files.single.path;
     if (path == null) return;
 
     try {
-      final data = await BackupCodec.decode(
-        await File(path).readAsString(),
+      final data = await BackupCodec.decodeFile(
+        File(path),
         await getApplicationDocumentsDirectory(),
       );
       await restoreBackup(data);
@@ -430,17 +486,24 @@ class SettingsController extends GetxController {
       return;
     }
 
-    final buffer = CsvExchange.export(transactions);
-
-    final dir = await getTemporaryDirectory();
-    final file = File(
-      '${dir.path}/harcamalar_${DateTime.now().millisecondsSinceEpoch}.csv',
-    );
-    await file.writeAsString(buffer);
-
-    await Share.shareXFiles([
-      XFile(file.path),
-    ], text: 'Kişisel Harcama Takip CSV Dışa Aktarımı');
+    if (_exporting) return;
+    _exporting = true;
+    try {
+      if (!await _confirmPlaintextExport(backup: false)) return;
+      final buffer = CsvExchange.export(transactions);
+      await _shareTemporaryExport(
+        'harcamalar_${DateTime.now().millisecondsSinceEpoch}.csv',
+        buffer,
+        'Kişisel Harcama Takip CSV Dışa Aktarımı',
+      );
+    } catch (_) {
+      _backupMessage(
+        'CSV dışa aktarılamadı',
+        'Boş depolama alanını kontrol et.',
+      );
+    } finally {
+      _exporting = false;
+    }
   }
 
   /// Dışarıdan CSV ekler. Aynı ID varsa günceller, yoksa yeni kayıt açar.
@@ -449,16 +512,22 @@ class SettingsController extends GetxController {
       type: FileType.custom,
       allowedExtensions: const ['csv', 'txt'],
       allowMultiple: false,
-      withData: true,
+      withData: false,
     );
     if (picked == null || picked.files.isEmpty) return;
 
     final file = picked.files.single;
     String? raw;
-    if (file.bytes != null) {
-      raw = utf8.decode(file.bytes!, allowMalformed: true);
-    } else if (file.path != null) {
-      raw = await File(file.path!).readAsString();
+    try {
+      if (file.path != null) {
+        raw = await BackupCodec.readImportText(File(file.path!));
+      }
+    } on FormatException catch (error) {
+      _backupMessage('CSV içe aktarılamadı', error.message);
+      return;
+    } on FileSystemException {
+      _backupMessage('CSV içe aktarılamadı', 'Dosya okunamadı.');
+      return;
     }
     if (raw == null || raw.trim().isEmpty) {
       Get.snackbar(
