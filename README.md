@@ -63,6 +63,8 @@ flutter build apk --release
 ## Gizlilik ve ağ kullanımı
 
 - Varsayılan olarak hiçbir veri cihazdan çıkmaz; tüm kayıtlar Hive ile yerel olarak saklanır.
+- Kayıtlar ve fişler Android'in otomatik Google yedeğine dahil edilmez (1.5.2). Telefon değiştirirken
+  uygulama içindeki tam yedeği kullanın.
 - Uygulamada **AI / bulut tabanlı fiş düzeltme yoktur**; tüm OCR ve ayrıştırma cihaz üzerinde çalışır.
   Eski sürümlerden kalan kayıtlı API anahtarı varsa açılışta silinir.
 - QR/karekod içindeki herkese açık fatura bağlantıları (varsa) doğrudan ilgili adresten okunabilir;
